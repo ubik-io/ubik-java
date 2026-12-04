@@ -47,6 +47,7 @@ paths:
                 id_token: ''
                 token_type: Bearer
                 expires_in: 900
+                refresh_token: ''
         '400':
           description: |
             Request refused. Each line is the error code, then the cause:
@@ -194,6 +195,7 @@ components:
         - id_token
         - token_type
         - expires_in
+        - refresh_token
       properties:
         access_token:
           type: string
@@ -215,6 +217,10 @@ components:
           minimum: 1
           description: Seconds until the token expires. Ask for a new one then.
           x-description-fr: Secondes avant l'expiration du jeton. Demandez-en un nouveau ensuite.
+        refresh_token:
+          type: string
+          description: Empty for an API key.
+          x-description-fr: Vide pour une clé d'API.
     GetTokenErrorResponsePayload:
       type: object
       additionalProperties: false
