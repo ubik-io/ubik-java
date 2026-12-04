@@ -113,7 +113,7 @@ class AccessTokenRefresherTest {
 
   @Test
   void aShortTokenIsRenewedHalfwayThrough() {
-    respondWithToken("{\"access_token\":\"short\",\"id_token\":\"\",\"token_type\":\"Bearer\",\"expires_in\":60}");
+    respondWithToken("{\"access_token\":\"short\",\"id_token\":\"\",\"token_type\":\"Bearer\",\"expires_in\":60,\"refresh_token\":\"\"}");
     refresher.getAccessToken(CDR_SCOPE);
     clock.set(START.plusSeconds(29));
     refresher.getAccessToken(CDR_SCOPE);
