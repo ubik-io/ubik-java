@@ -10,4 +10,3 @@ Copies of the OpenAPI files the developer site publishes (<https://ubik.io/en/de
 
 The API drift workflow runs the tests against the published files every day. When a file changes, copy the new version here and run `./mvnw verify`.
 
-`call-history.yaml` is the developer site's build of ubik-www 949c826 (« virtual receptionist » wording), not published yet. Once the site publishes it, re-pin it from <https://ubik.io/developers/openapi/> and review the diff (none expected). Until then, the API drift workflow fails on it.
