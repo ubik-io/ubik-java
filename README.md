@@ -91,7 +91,7 @@ if (event.getType() == WebhookEventType.CDR_ADD) {
 // Answer 2xx within 10 seconds, also for event types you don't handle.
 ```
 
-A value the API adds later, for example a new disposition or event type, reads as `UNRECOGNIZED`; `getDispositionValue()` gives the value as sent.
+A value the API adds later, for example a new disposition or event type, reads as `UNRECOGNIZED`; `getDispositionValue()` gives the value as sent. An empty `""` in answered_by, hangup_by or a recording channel's side reads as `UNSPECIFIED`.
 
 ## Build
 

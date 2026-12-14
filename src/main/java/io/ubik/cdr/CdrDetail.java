@@ -197,12 +197,14 @@ public final class CdrDetail {
   }
 
   /**
-   * What answered when no person did; absent when a person answered.
+   * What answered when no person did; "" when a person answered or
+   * the call was not answered.
    * <ul>
    *   <li>VOICEMAIL: the voicemail.
    *   <li>FORWARD: a forward to an outside number (forwarded_to).
    *   <li>IVR: an automated attendant.
    * </ul>
+   * <p>AnsweredBy.UNSPECIFIED when the API sent "".
    * <p>AnsweredBy.UNRECOGNIZED for a value this library doesn't know; getAnsweredByValue() gives it.
    */
   public AnsweredBy getAnsweredBy() {
@@ -215,7 +217,7 @@ public final class CdrDetail {
   }
 
   /**
-   * The outside number a FORWARD sent the call to.
+   * The outside number a FORWARD sent the call to; "" when the call was not forwarded.
    */
   public String getForwardedTo() {
     return forwardedTo;
@@ -229,16 +231,14 @@ public final class CdrDetail {
   }
 
   /**
-   * Who the call was from, as it is now; absent when the call has none.
-   * <p>Null when absent.
+   * Who the call was from, as it is now; null when the call has none.
    */
   public ResourceRef getFrom() {
     return from;
   }
 
   /**
-   * Who the call was for, as it is now; absent when the call has none.
-   * <p>Null when absent.
+   * Who the call was for, as it is now; null when the call has none.
    */
   public ResourceRef getTo() {
     return to;
@@ -267,6 +267,9 @@ public final class CdrDetail {
    *   <li>CALLEE: the person called.
    *   <li>SYSTEM: UBIK.
    * </ul>
+   * <p>HangupBy.UNSPECIFIED when the API sent "": it is unknown for calls from before
+   * October 1, 2026, which don't record it, and when the call's signalling shows no hang-up and
+   * no refusal.
    * <p>HangupBy.UNRECOGNIZED for a value this library doesn't know; getHangupByValue() gives it.
    */
   public HangupBy getHangupBy() {
@@ -279,7 +282,7 @@ public final class CdrDetail {
   }
 
   /**
-   * More detail on how the call ended, when there is some.
+   * More detail on how the call ended; "" when there is none.
    */
   public String getDispositionDetails() {
     return dispositionDetails;

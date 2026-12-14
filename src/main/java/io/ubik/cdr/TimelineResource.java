@@ -51,7 +51,7 @@ public final class TimelineResource {
   }
 
   /**
-   * Its name during the call.
+   * Its name during the call; "" when the call recorded none.
    */
   public String getLabel() {
     return label;

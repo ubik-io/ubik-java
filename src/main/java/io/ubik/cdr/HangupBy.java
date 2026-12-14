@@ -24,6 +24,8 @@ public enum HangupBy {
   CALLEE("CALLEE"),
   /** SYSTEM. */
   SYSTEM("SYSTEM"),
+  /** The API sent an empty value: who ended the call is unknown. */
+  UNSPECIFIED(""),
   /** A value this library doesn't know yet. */
   UNRECOGNIZED(null);
 

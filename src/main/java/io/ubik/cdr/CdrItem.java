@@ -181,12 +181,14 @@ public final class CdrItem {
   }
 
   /**
-   * What answered when no person did; absent when a person answered.
+   * What answered when no person did; "" when a person answered or
+   * the call was not answered.
    * <ul>
    *   <li>VOICEMAIL: the voicemail.
    *   <li>FORWARD: a forward to an outside number (forwarded_to).
    *   <li>IVR: an automated attendant.
    * </ul>
+   * <p>AnsweredBy.UNSPECIFIED when the API sent "".
    * <p>AnsweredBy.UNRECOGNIZED for a value this library doesn't know; getAnsweredByValue() gives it.
    */
   public AnsweredBy getAnsweredBy() {
@@ -199,7 +201,7 @@ public final class CdrItem {
   }
 
   /**
-   * The outside number a FORWARD sent the call to.
+   * The outside number a FORWARD sent the call to; "" when the call was not forwarded.
    */
   public String getForwardedTo() {
     return forwardedTo;
@@ -213,16 +215,14 @@ public final class CdrItem {
   }
 
   /**
-   * Who the call was from, as it is now; absent when the call has none.
-   * <p>Null when absent.
+   * Who the call was from, as it is now; null when the call has none.
    */
   public ResourceRef getFrom() {
     return from;
   }
 
   /**
-   * Who the call was for, as it is now; absent when the call has none.
-   * <p>Null when absent.
+   * Who the call was for, as it is now; null when the call has none.
    */
   public ResourceRef getTo() {
     return to;

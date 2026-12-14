@@ -114,7 +114,7 @@ public final class PhoneSnapshot {
   }
 
   /**
-   * Its music on hold; "" for the default one.
+   * Its music on hold; "default" for the default one.
    */
   public String getMusicOnHoldId() {
     return musicOnHoldId;

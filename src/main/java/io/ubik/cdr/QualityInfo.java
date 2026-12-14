@@ -19,7 +19,7 @@ package io.ubik.cdr;
 import com.google.gson.annotations.SerializedName;
 
 /**
- * Whether the call has audio quality data, shown in UBIK.
+ * Whether the call may have audio quality data, read with Call quality.
  */
 public final class QualityInfo {
 
@@ -31,7 +31,8 @@ public final class QualityInfo {
   private QualityInfo() {}
 
   /**
-   * True when there is quality data.
+   * True when your organization's phones had audio in the call. Call quality's state says
+   * whether quality data is there: it may be EXPIRED or NONE even when this is true.
    */
   public boolean getAvailable() {
     return available;
