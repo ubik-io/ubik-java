@@ -77,6 +77,9 @@ public final class TimelineEntry {
    *   <li>ANNOUNCEMENT: an announcement is played.
    *   <li>RECORDING_START: a recording starts.
    *   <li>RECORDING_STOP: a recording stops.
+   *   <li>HOLD: the caller or the person called put the call on hold; attributes.held_by says who:
+   *       CALLER or CALLEE (other values can appear). Calls from before October 1, 2026 have no HOLD
+   *       steps.
    * </ul>
    */
   public String getType() {
@@ -91,16 +94,20 @@ public final class TimelineEntry {
   }
 
   /**
-   * When the step ended, in Unix milliseconds.
+   * When the step ended, in Unix milliseconds; 0 when the step has no end.
    */
   public long getEndTimestampMilli() {
     return endTimestampMilli;
   }
 
   /**
-   * How the step ended. Other values can appear.
+   * How the step ended; "" when it has no outcome. Other values can appear.
    * <ul>
    *   <li>ANSWERED: the step answered the call.
+   *   <li>RETRIEVED: a HOLD step: the call was taken off hold.
+   *   <li>NOT_RETRIEVED: a HOLD step: never taken off hold: the call ended while on hold.
+   *   <li>TRANSFERRED: a HOLD step: the holder started a transfer while the call was on hold; the
+   *       step ends at the transfer request.
    * </ul>
    */
   public String getOutcome() {
@@ -108,16 +115,15 @@ public final class TimelineEntry {
   }
 
   /**
-   * The resource.
-   * <p>Null when absent.
+   * The resource the step acted on; null when it acted on none.
    */
   public TimelineResource getResource() {
     return resource;
   }
 
   /**
-   * A ring group's phones, all of them, whether they rang or not.
-   * <p>Empty when absent.
+   * A ring group's phones, all of them, whether they rang or not; on a RECORDING_START or
+   * RECORDING_STOP step, the recorded phones. Empty when the step has none.
    */
   public List<TimelineResource> getMembers() {
     return members == null ? Collections.emptyList() : Collections.unmodifiableList(members);

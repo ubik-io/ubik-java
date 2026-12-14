@@ -201,7 +201,7 @@ public final class CdrItem {
   }
 
   /**
-   * The outside number a FORWARD sent the call to.
+   * The outside number a FORWARD sent the call to; "" when the call was not forwarded.
    */
   public String getForwardedTo() {
     return forwardedTo;

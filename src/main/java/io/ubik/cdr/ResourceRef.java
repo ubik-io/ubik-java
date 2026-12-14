@@ -105,40 +105,40 @@ public final class ResourceRef {
   }
 
   /**
-   * The extension.
-   * <p>Null when absent.
+   * The extension as it is now, when resource_type is EXTENSION; null otherwise, when it no longer
+   * exists, or when it couldn't be looked up.
    */
   public ExtensionView getExtension() {
     return extension;
   }
 
   /**
-   * The phone.
-   * <p>Null when absent.
+   * The phone as it is now, when resource_type is PHONE; null otherwise, when it no longer
+   * exists, or when it couldn't be looked up.
    */
   public PhoneView getPhone() {
     return phone;
   }
 
   /**
-   * The user.
-   * <p>Null when absent.
+   * The user as it is now, when resource_type is USER; null otherwise, when it no longer
+   * exists, or when it couldn't be looked up.
    */
   public UserView getUser() {
     return user;
   }
 
   /**
-   * The ivr.
-   * <p>Null when absent.
+   * The automated attendant as it is now, when resource_type is IVR; null otherwise, when it no longer
+   * exists, or when it couldn't be looked up.
    */
   public IvrView getIvr() {
     return ivr;
   }
 
   /**
-   * The phone_number.
-   * <p>Null when absent.
+   * The phone number as it is now, when resource_type is PHONE_NUMBER; null otherwise, when it no longer
+   * exists, or when it couldn't be looked up.
    */
   public PhoneNumberView getPhoneNumber() {
     return phoneNumber;

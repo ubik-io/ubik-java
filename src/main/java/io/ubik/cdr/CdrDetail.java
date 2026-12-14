@@ -217,7 +217,7 @@ public final class CdrDetail {
   }
 
   /**
-   * The outside number a FORWARD sent the call to.
+   * The outside number a FORWARD sent the call to; "" when the call was not forwarded.
    */
   public String getForwardedTo() {
     return forwardedTo;
@@ -282,7 +282,7 @@ public final class CdrDetail {
   }
 
   /**
-   * More detail on how the call ended, when there is some.
+   * More detail on how the call ended; "" when there is none.
    */
   public String getDispositionDetails() {
     return dispositionDetails;
