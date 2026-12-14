@@ -31,5 +31,13 @@ jobs:
           done
       - name: What changed since the pinned copies
         run: git --no-pager diff --stat -- src/test/resources/openapi; git --no-pager diff -- src/test/resources/openapi > /tmp/openapi.diff; head -n 400 /tmp/openapi.diff
+      # mvnw downloads Maven into ~/.m2/wrapper on its first run, and setup-java
+      # caches only ~/.m2/repository. Maven Central can answer 429 Too Many
+      # Requests to a runner, so the download happens once, then comes from here.
+      - name: Cache the Maven that mvnw downloads
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/wrapper
+          key: maven-wrapper-${{ hashFiles('.mvn/wrapper/maven-wrapper.properties') }}
       - name: Test against the published files
         run: ./mvnw -B -ntp verify
