@@ -202,7 +202,7 @@ public final class CdrDetail {
    * <ul>
    *   <li>VOICEMAIL: the voicemail.
    *   <li>FORWARD: a forward to an outside number (forwarded_to).
-   *   <li>IVR: an automated attendant.
+   *   <li>IVR: a virtual receptionist.
    * </ul>
    * <p>AnsweredBy.UNSPECIFIED when the API sent "".
    * <p>AnsweredBy.UNRECOGNIZED for a value this library doesn't know; getAnsweredByValue() gives it.

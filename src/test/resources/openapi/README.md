@@ -9,3 +9,4 @@ Copies of the OpenAPI files the developer site publishes (<https://ubik.io/en/de
 | webhooks.yaml | UBIK webhooks | <https://ubik.io/developers/openapi/webhooks.yaml> |
 
 The API drift workflow runs the tests against the published files every day. When a file changes, copy the new version here and run `./mvnw verify`.
+

@@ -19,7 +19,7 @@ package io.ubik.cdr;
 import com.google.gson.annotations.SerializedName;
 
 /**
- * The automated attendant, when resource_type is IVR.
+ * The virtual receptionist, when resource_type is IVR.
  */
 public final class IvrView {
 
