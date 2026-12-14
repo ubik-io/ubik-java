@@ -54,7 +54,7 @@ public final class ResourceRef {
    *   <li>EXTENSION: an extension.
    *   <li>PHONE: a phone.
    *   <li>USER: a user.
-   *   <li>IVR: an automated attendant.
+   *   <li>IVR: a virtual receptionist.
    *   <li>PHONE_NUMBER: one of your organization's phone numbers.
    *   <li>NUMBER: an outside number.
    * </ul>
@@ -129,8 +129,8 @@ public final class ResourceRef {
   }
 
   /**
-   * The automated attendant as it is now, when resource_type is IVR; null otherwise, when it no longer
-   * exists, or when it couldn't be looked up.
+   * The virtual receptionist as it is now, when resource_type is IVR; null otherwise, when it no
+   * longer exists, or when it couldn't be looked up.
    */
   public IvrView getIvr() {
     return ivr;

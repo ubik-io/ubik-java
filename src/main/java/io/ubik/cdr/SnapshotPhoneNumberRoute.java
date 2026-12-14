@@ -41,7 +41,7 @@ public final class SnapshotPhoneNumberRoute {
    * <ul>
    *   <li>EXTENSION: an extension.
    *   <li>PHONE_NUMBER: another of your phone numbers.
-   *   <li>IVR: an automated attendant.
+   *   <li>IVR: a virtual receptionist.
    *   <li>VOICEMAIL: a voicemail.
    *   <li>HANGUP: the call is hung up.
    * </ul>

@@ -21,7 +21,7 @@ import java.util.Collections;
 import java.util.Map;
 
 /**
- * Snapshot of an IVR. Other fields can appear.
+ * Snapshot of a virtual receptionist. Other fields can appear.
  */
 public final class IvrSnapshot {
 

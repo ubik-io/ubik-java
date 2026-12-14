@@ -72,7 +72,7 @@ public final class TimelineEntry {
    *   <li>RING_GROUP: a group of phones rings.
    *   <li>RING_PHONE: one phone rings.
    *   <li>TO_SIP_PSTN: sent to an outside number.
-   *   <li>IVR: an automated attendant.
+   *   <li>IVR: a virtual receptionist.
    *   <li>VOICEMAIL: the voicemail.
    *   <li>ANNOUNCEMENT: an announcement is played.
    *   <li>RECORDING_START: a recording starts.
