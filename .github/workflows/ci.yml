@@ -10,12 +10,18 @@ permissions:
 
 jobs:
   build:
-    name: Java ${{ matrix.java }}
+    name: Java ${{ matrix.java }} (${{ matrix.n }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        java: ["11", "17", "21", "25"]
+        java: ["11"]
+        n: [1, 2, 3, 4, 5, 6]
+        include:
+          - java: "17"
+            n: 7
+          - java: "25"
+            n: 8
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -23,5 +29,21 @@ jobs:
           distribution: temurin
           java-version: ${{ matrix.java }}
           cache: maven
+      - name: Diagnose the Maven download
+        continue-on-error: true
+        env:
+          URL: https://repo.maven.apache.org/maven2/org/apache/maven/apache-maven/3.9.9/apache-maven-3.9.9-bin.zip
+        run: |
+          set -x
+          wget --version | head -2 || true
+          readlink -f "$(command -v wget)" || true
+          getent ahosts repo.maven.apache.org || true
+          env | grep -i -e proxy -e '^JAVA' -e '^MAVEN' -e '^MVNW' || true
+          ls -la ~/.m2 ~/.m2/wrapper 2>&1 | head -20 || true
+          wget -O /dev/null "$URL" 2>&1 | tail -15 || true
+          wget -4 -O /dev/null "$URL" 2>&1 | tail -5 || true
+          curl -sS -o /dev/null -w '%{http_code} %{remote_ip}\n' "$URL" || true
       - name: Build and test
+        env:
+          MVNW_VERBOSE: "true"
         run: ./mvnw -B -ntp verify
