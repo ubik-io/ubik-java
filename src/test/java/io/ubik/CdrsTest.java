@@ -27,9 +27,11 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import io.ubik.cdr.AnsweredBy;
 import io.ubik.cdr.CdrDetail;
 import io.ubik.cdr.CdrItem;
 import io.ubik.cdr.Direction;
+import io.ubik.cdr.HangupBy;
 import io.ubik.cdr.ListCdrsRequest;
 import io.ubik.cdr.Operator;
 import io.ubik.cdr.ResourceType;
@@ -194,6 +196,27 @@ class CdrsTest {
     for (int i = 0; i < data.size(); i++) {
       assertContains(data.get(i), Json.GSON.toJsonTree(page.getData().get(i)), "$.data[" + i + "]");
     }
+  }
+
+  @Test
+  void anEmptyAnsweredByOrHangupByReadsAsUnspecified() {
+    // The API sends "" when no automated service answered, and when who ended the call is unknown.
+    JsonObject detail = JsonParser.parseString(getExample).getAsJsonObject();
+    detail.addProperty("answered_by", "");
+    detail.addProperty("hangup_by", "");
+    server.route("/api/v1/cdr/" + cdrId, 200, "application/json", detail.toString());
+    CdrDetail cdr = client.cdrs().get(cdrId);
+    assertEquals(AnsweredBy.UNSPECIFIED, cdr.getAnsweredBy());
+    assertEquals("", cdr.getAnsweredByValue());
+    assertEquals(HangupBy.UNSPECIFIED, cdr.getHangupBy());
+    assertEquals("", cdr.getHangupByValue());
+
+    String example = PublicOpenAPI.CDR.postResponseExample(LIST_PATH, "200", null);
+    JsonObject list = JsonParser.parseString(example).getAsJsonObject();
+    list.getAsJsonArray("data").get(0).getAsJsonObject().addProperty("answered_by", "");
+    server.route(LIST_PATH, 200, "application/json", list.toString());
+    CdrItem item = client.cdrs().list(ListCdrsRequest.newBuilder().build()).getData().get(0);
+    assertEquals(AnsweredBy.UNSPECIFIED, item.getAnsweredBy());
   }
 
   @Test

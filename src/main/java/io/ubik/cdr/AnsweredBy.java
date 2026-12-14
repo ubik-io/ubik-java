@@ -24,6 +24,8 @@ public enum AnsweredBy {
   FORWARD("FORWARD"),
   /** IVR. */
   IVR("IVR"),
+  /** The API sent an empty value: a person answered, or the call was not answered. */
+  UNSPECIFIED(""),
   /** A value this library doesn't know yet. */
   UNRECOGNIZED(null);
 

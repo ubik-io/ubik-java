@@ -55,7 +55,7 @@ public final class TimelineEntry {
   }
 
   /**
-   * The step this one is part of; absent for the first step.
+   * The step this one is part of; "" for the first step.
    */
   public String getParentId() {
     return parentId;
