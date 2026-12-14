@@ -9,3 +9,7 @@ Copies of the OpenAPI files the developer site publishes (<https://ubik.io/en/de
 | webhooks.yaml | UBIK webhooks | <https://ubik.io/developers/openapi/webhooks.yaml> |
 
 The API drift workflow runs the tests against the published files every day. When a file changes, copy the new version here and run `./mvnw verify`.
+
+`call-history.yaml` is the developer site's build of ringo-cdr's file with the call totals'
+`list_query.sort` and `limit`, not published yet. Once the site publishes it, re-pin it from
+<https://ubik.io/developers/openapi/> and review the diff (none expected).
