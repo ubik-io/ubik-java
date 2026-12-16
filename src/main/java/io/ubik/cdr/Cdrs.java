@@ -51,8 +51,8 @@ public final class Cdrs {
    *
    * @param id the CDR's id, for example from a cdr-add webhook
    * @throws io.ubik.NotFoundException when the CDR doesn't exist in this organization
-   * @throws io.ubik.PermissionDeniedException when the API key lacks "Call history: Read"
-   * @throws UBIKException for any other refusal or a network error
+   * @throws UBIKException for any other refusal or a network error. A key without "Call history:
+   *     Read" gets no access token: the status is 400 and the message has invalid_scope
    */
   public CdrDetail get(String id) {
     String orgId = transport.getOrgId();
@@ -68,8 +68,9 @@ public final class Cdrs {
    * The first page of the CDRs the request selects, newest first unless the
    * request says otherwise. Use {@link Page#iterateAll()} for every page.
    *
-   * @throws io.ubik.PermissionDeniedException when the API key lacks "Call history: Read"
-   * @throws UBIKException for any other refusal (400 names the cause) or a network error
+   * @throws UBIKException for any refusal (400 names the cause) or a network error. A key without
+   *     "Call history: Read" gets no access token: the status is 400 and the message has
+   *     invalid_scope
    */
   public Page<CdrItem> list(ListCdrsRequest request) {
     Objects.requireNonNull(request, "request");
@@ -80,8 +81,8 @@ public final class Cdrs {
    * The first page of the CDRs of the last 31 days, newest first. Use {@link
    * Page#iterateAll()} for every page.
    *
-   * @throws io.ubik.PermissionDeniedException when the API key lacks "Call history: Read"
-   * @throws UBIKException for any other refusal or a network error
+   * @throws UBIKException for any refusal or a network error. A key without "Call history:
+   *     Read" gets no access token: the status is 400 and the message has invalid_scope
    */
   public Page<CdrItem> list() {
     return list(ListCdrsRequest.newBuilder().build());

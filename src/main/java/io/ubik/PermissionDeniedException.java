@@ -17,8 +17,9 @@
 package io.ubik;
 
 /**
- * HTTP 403: the API key lacks a right this request needs. The message names
- * the missing scope.
+ * HTTP 403: the API refused the request. The message says why. A right the API
+ * key lacks is refused earlier, when getting the access token: that is a {@link
+ * UBIKException} with the status 400 and invalid_scope in its message.
  */
 public class PermissionDeniedException extends UBIKException {
 

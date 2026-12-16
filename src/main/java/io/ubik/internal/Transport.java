@@ -23,7 +23,6 @@ import java.io.OutputStream;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.util.UUID;
 
@@ -36,7 +35,7 @@ public final class Transport {
   /** The header UBIK support finds a request by. */
   public static final String REQUEST_ID_HEADER = "UBIK-Req-Id";
 
-  /** The timeout of a file download or upload. */
+  /** The timeout of a file download or upload: the time spent waiting for the server. */
   public static final Duration FILE_TIMEOUT = Duration.ofMinutes(10);
 
   private final HttpClient httpClient;
@@ -100,7 +99,7 @@ public final class Transport {
   public void download(String url, OutputStream out) {
     HttpRequest.Builder request =
         HttpRequest.newBuilder(URI.create(url)).header("User-Agent", userAgent).GET();
-    try (Http.Streamed answer = Http.sendForStream(httpClient, request, FILE_TIMEOUT)) {
+    try (Http.Answer answer = Http.send(httpClient, request, FILE_TIMEOUT)) {
       if (answer.statusCode() != 200) {
         throw new UBIKException(
             "Downloading the file failed: HTTP " + answer.statusCode(), answer.statusCode(), null);
@@ -116,10 +115,8 @@ public final class Transport {
 
   private ApiResponse sendOnce(ApiRequest request, String requestId) {
     HttpRequest.Builder builder = newRequest(request, requestId);
-    try {
-      HttpResponse<String> response =
-          Http.sendForText(httpClient, builder, request.timeoutOr(timeout));
-      return new ApiResponse(response.statusCode(), response.body(), requestId);
+    try (Http.Answer answer = Http.send(httpClient, builder, request.timeoutOr(timeout))) {
+      return new ApiResponse(answer.statusCode(), answer.readText(), requestId);
     } catch (IOException e) {
       throw failed(e, requestId);
     } catch (InterruptedException e) {
@@ -131,13 +128,13 @@ public final class Transport {
   private boolean sendForFileOnce(
       ApiRequest request, String requestId, OutputStream out, boolean mayRetry) {
     HttpRequest.Builder builder = newRequest(request, requestId);
-    try (Http.Streamed answer =
-        Http.sendForStream(httpClient, builder, request.timeoutOr(FILE_TIMEOUT))) {
-      if (answer.statusCode() == 401 && mayRetry) {
-        return false;
-      }
+    try (Http.Answer answer = Http.send(httpClient, builder, request.timeoutOr(FILE_TIMEOUT))) {
       if (answer.statusCode() < 200 || answer.statusCode() > 299) {
-        new ApiResponse(answer.statusCode(), answer.readText(), requestId).check();
+        ApiResponse refusal = new ApiResponse(answer.statusCode(), answer.readText(), requestId);
+        if (refusal.getStatusCode() == 401 && mayRetry) {
+          return false;
+        }
+        refusal.check();
       }
       copy(answer, out, requestId);
       return true;
@@ -160,12 +157,11 @@ public final class Transport {
   }
 
   /** Throws IOException when reading the answer fails, and UBIKException when writing to out does. */
-  private static void copy(Http.Streamed answer, OutputStream out, String requestId)
-      throws IOException {
-    byte[] buffer = new byte[16384];
-    for (int count = answer.read(buffer); count >= 0; count = answer.read(buffer)) {
+  private static void copy(Http.Answer answer, OutputStream out, String requestId)
+      throws IOException, InterruptedException {
+    for (byte[] bytes = answer.read(); bytes != null; bytes = answer.read()) {
       try {
-        out.write(buffer, 0, count);
+        out.write(bytes);
       } catch (IOException e) {
         throw new UBIKException("Writing the file failed: " + e.getMessage(), 0, requestId, e);
       }

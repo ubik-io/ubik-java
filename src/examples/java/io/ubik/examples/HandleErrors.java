@@ -18,7 +18,6 @@ package io.ubik.examples;
 
 import io.ubik.ConnectionException;
 import io.ubik.NotFoundException;
-import io.ubik.PermissionDeniedException;
 import io.ubik.UBIK;
 import io.ubik.UBIKException;
 import io.ubik.cdr.CdrDetail;
@@ -35,11 +34,10 @@ public final class HandleErrors {
       return client.cdrs().get(cdrId);
     } catch (NotFoundException e) {
       return null; // no such CDR in this organization
-    } catch (PermissionDeniedException e) {
-      throw e; // the API key lacks "Call history: Read"
     } catch (ConnectionException e) {
       return null; // no answer: the network failed, or the timeout passed
     } catch (UBIKException e) {
+      // A refusal. "invalid_scope" in the message: the API key lacks a right.
       // The request id lets UBIK support find the request.
       System.err.println(e.getMessage() + " (request " + e.getRequestId() + ")");
       return null;

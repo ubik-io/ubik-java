@@ -56,12 +56,14 @@ Every failed call throws a `UBIKException`, which has the HTTP status (`getStatu
 
 | Exception | When |
 |---|---|
-| `PermissionDeniedException` | HTTP 403: the API key lacks a right |
+| `PermissionDeniedException` | HTTP 403 |
 | `NotFoundException` | HTTP 404 |
 | `ConnectionException` | No answer: the network failed, or the timeout passed. The status is 0 |
-| `UBIKException` | Any other status |
+| `UBIKException` | Any other status; or 0 when the thread was interrupted, or the file you download couldn't be written |
 
-An empty id is an `IllegalArgumentException`, before anything is sent.
+An id that is empty, `.` or `..` is an `IllegalArgumentException`, before anything is sent.
+
+When the API key lacks a right, the client gets no access token: it is a `UBIKException` with the status 400 and `invalid_scope` in its message.
 
 ### Get a CDR and its recording
 

@@ -118,6 +118,7 @@ class UBIKOptionsTest {
     assertEquals(Duration.ofSeconds(5), builder.setTimeout(Duration.ofSeconds(5)).build().getTimeout());
     assertThrows(IllegalArgumentException.class, () -> builder.setTimeout(Duration.ZERO));
     assertThrows(IllegalArgumentException.class, () -> builder.setTimeout(Duration.ofSeconds(-1)));
+    assertThrows(IllegalArgumentException.class, () -> builder.setTimeout(Duration.ofDays(2)));
   }
 
   @Test

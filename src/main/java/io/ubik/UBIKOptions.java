@@ -131,12 +131,12 @@ public final class UBIKOptions {
      * answer. Default: 60 seconds. Getting an access token has its own 30
      * seconds, and a file upload or download 10 minutes.
      *
-     * @throws IllegalArgumentException when it isn't at least 1 millisecond
+     * @throws IllegalArgumentException when it isn't between 1 millisecond and 1 day
      */
     public Builder setTimeout(Duration timeout) {
       Objects.requireNonNull(timeout, "timeout");
-      if (timeout.compareTo(Duration.ofMillis(1)) < 0) {
-        throw new IllegalArgumentException("timeout must be at least 1 millisecond");
+      if (timeout.compareTo(Duration.ofMillis(1)) < 0 || timeout.compareTo(Duration.ofDays(1)) > 0) {
+        throw new IllegalArgumentException("timeout must be between 1 millisecond and 1 day");
       }
       this.timeout = timeout;
       return this;

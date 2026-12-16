@@ -16,7 +16,10 @@
 
 package io.ubik;
 
-/** The UBIK API refused a request, or couldn't be reached. */
+/**
+ * A call failed: the UBIK API refused it, couldn't be reached
+ * ({@link ConnectionException}), or the call stopped on this side.
+ */
 public class UBIKException extends RuntimeException {
 
   private static final long serialVersionUID = 1L;
@@ -45,7 +48,11 @@ public class UBIKException extends RuntimeException {
     this.requestId = requestId;
   }
 
-  /** The HTTP status of the response, or 0 when there was no response. */
+  /**
+   * The HTTP status of the response, or 0 when there was none or the call
+   * stopped on this side: the thread was interrupted, or a downloaded file
+   * couldn't be written.
+   */
   public int getStatusCode() {
     return statusCode;
   }

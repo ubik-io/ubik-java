@@ -27,7 +27,6 @@ import java.net.URI;
 import java.net.URLEncoder;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Duration;
@@ -98,9 +97,11 @@ final class AccessTokenRefresher {
             .header(Transport.REQUEST_ID_HEADER, requestId)
             .POST(HttpRequest.BodyPublishers.ofString(body));
 
-    HttpResponse<String> response;
-    try {
-      response = Http.sendForText(httpClient, request, REQUEST_TIMEOUT);
+    int statusCode;
+    String text;
+    try (Http.Answer answer = Http.send(httpClient, request, REQUEST_TIMEOUT)) {
+      statusCode = answer.statusCode();
+      text = answer.readText();
     } catch (IOException e) {
       throw new ConnectionException(
           "Getting an access token failed: " + e.getMessage(), requestId, e);
@@ -109,11 +110,11 @@ final class AccessTokenRefresher {
       throw new UBIKException("Getting an access token was interrupted", 0, requestId, e);
     }
 
-    JsonObject json = parseObject(response.body());
-    if (response.statusCode() != 200) {
+    JsonObject json = parseObject(text);
+    if (statusCode != 200) {
       throw new UBIKException(
-          "Getting an access token failed: " + describeError(json, response.statusCode()),
-          response.statusCode(),
+          "Getting an access token failed: " + describeError(json, statusCode),
+          statusCode,
           requestId,
           null);
     }
@@ -122,7 +123,7 @@ final class AccessTokenRefresher {
     if (accessToken == null || accessToken.isEmpty() || expiresIn <= 0) {
       throw new UBIKException(
           "Getting an access token failed: the response has no access_token or expires_in",
-          response.statusCode(),
+          statusCode,
           requestId,
           null);
     }

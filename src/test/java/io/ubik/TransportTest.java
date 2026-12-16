@@ -43,10 +43,12 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 
 /**
  * What every service relies on: each kind of request arrives as asked, and
@@ -54,6 +56,7 @@ import org.junit.jupiter.api.Test;
  * within the timeout. A server that stops in the middle of an answer must
  * never block the app's thread or leave a cut file that looks complete.
  */
+@Timeout(value = 60, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
 class TransportTest {
 
   private static final String SCOPE = "login:org:rw";
@@ -323,37 +326,96 @@ class TransportTest {
   }
 
   @Test
-  void anInterruptedCallStopsAndKeepsTheInterrupt() throws Exception {
+  void anInterruptStopsEachKindOfCall() throws Exception {
     try (RawServer stalled = new RawServer("HTTP/1.1 200 OK\r\nContent-Length: 100\r\n\r\nhalf")) {
       Transport client = newTransport(stalled.host(), Duration.ofSeconds(30));
-      AtomicReference<Throwable> thrown = new AtomicReference<>();
-      AtomicReference<Boolean> interrupted = new AtomicReference<>();
-      Thread thread =
-          new Thread(
-              () -> {
-                try {
-                  client.send(ApiRequest.of("GET", "/a", SCOPE));
-                } catch (Throwable e) {
-                  thrown.set(e);
-                  interrupted.set(Thread.currentThread().isInterrupted());
-                }
-              });
-      thread.start();
-      stalled.awaitRequest();
-      thread.interrupt();
-      thread.join(10_000);
-      assertFalse(thread.isAlive());
-      assertTrue(thrown.get() instanceof UBIKException, String.valueOf(thrown.get()));
-      assertFalse(thrown.get() instanceof ConnectionException);
-      assertEquals(Boolean.TRUE, interrupted.get());
+      assertInterruptible(stalled, () -> client.send(ApiRequest.of("GET", "/a", SCOPE)));
+      assertInterruptible(
+          stalled,
+          () -> client.sendForFile(ApiRequest.of("GET", "/a", SCOPE), new ByteArrayOutputStream()));
+      assertInterruptible(
+          stalled, () -> client.download(stalled.host() + "/f", new ByteArrayOutputStream()));
     }
+  }
+
+  /** The call ends at once, isn't a ConnectionException, and the thread stays interrupted. */
+  private static void assertInterruptible(RawServer stalled, Runnable call) throws Exception {
+    AtomicReference<Throwable> thrown = new AtomicReference<>();
+    AtomicReference<Boolean> interrupted = new AtomicReference<>();
+    int before = stalled.answered.get();
+    Thread thread =
+        new Thread(
+            () -> {
+              try {
+                call.run();
+              } catch (Throwable e) {
+                thrown.set(e);
+                interrupted.set(Thread.currentThread().isInterrupted());
+              }
+            });
+    thread.start();
+    while (stalled.answered.get() == before) {
+      Thread.sleep(5);
+    }
+    Thread.sleep(200); // Lets the call reach the body: an earlier interrupt must pass too.
+    thread.interrupt();
+    thread.join(10_000);
+    assertFalse(thread.isAlive());
+    assertTrue(thrown.get() instanceof UBIKException, String.valueOf(thrown.get()));
+    assertFalse(thrown.get() instanceof ConnectionException);
+    assertEquals(Boolean.TRUE, interrupted.get());
+  }
+
+  @Test
+  void aStalledConnectionIsClosed() throws Exception {
+    try (RawServer stalled = new RawServer("HTTP/1.1 200 OK\r\nContent-Length: 100\r\n\r\nhalf")) {
+      Transport quick = newTransport(stalled.host(), SHORT);
+      assertThrows(
+          ConnectionException.class, () -> quick.send(ApiRequest.of("GET", "/a", SCOPE)));
+      Socket socket = stalled.open.get(0);
+      socket.setSoTimeout(10_000);
+      int end;
+      try {
+        end = socket.getInputStream().read();
+      } catch (java.net.SocketException e) {
+        end = -1; // reset: closed too
+      }
+      assertEquals(-1, end);
+    }
+  }
+
+  @Test
+  void aSlowWriterDoesntUseUpTheTimeout() {
+    server.route("/file", 200, "audio/wav", new byte[100_000]);
+    AtomicReference<Integer> size = new AtomicReference<>(0);
+    OutputStream slow =
+        new OutputStream() {
+          @Override
+          public void write(int b) {
+            throw new AssertionError("written in pieces");
+          }
+
+          @Override
+          public void write(byte[] bytes, int offset, int length) throws IOException {
+            if (size.get() == 0) {
+              try {
+                Thread.sleep(1500);
+              } catch (InterruptedException e) {
+                throw new IOException(e);
+              }
+            }
+            size.set(size.get() + length);
+          }
+        };
+    transport.sendForFile(ApiRequest.of("GET", "/file", SCOPE).timeout(Duration.ofSeconds(1)), slow);
+    assertEquals(100_000, size.get());
   }
 
   /** Answers each connection with these bytes, then goes silent, or closes it. */
   private static final class RawServer implements AutoCloseable {
     private final ServerSocket socket = new ServerSocket(0, 50, InetAddress.getLoopbackAddress());
     private final List<Socket> open = Collections.synchronizedList(new ArrayList<>());
-    private final java.util.concurrent.CountDownLatch request = new java.util.concurrent.CountDownLatch(1);
+    private final AtomicInteger answered = new AtomicInteger();
 
     RawServer(String answer) throws IOException {
       this(answer, false);
@@ -378,7 +440,7 @@ class TransportTest {
                     }
                     client.getOutputStream().write(answer.getBytes(StandardCharsets.UTF_8));
                     client.getOutputStream().flush();
-                    request.countDown();
+                    answered.incrementAndGet();
                     if (close) {
                       client.close();
                     }
@@ -393,10 +455,6 @@ class TransportTest {
 
     String host() {
       return "http://" + socket.getInetAddress().getHostAddress() + ":" + socket.getLocalPort();
-    }
-
-    void awaitRequest() throws InterruptedException {
-      assertTrue(request.await(10, java.util.concurrent.TimeUnit.SECONDS));
     }
 
     @Override
