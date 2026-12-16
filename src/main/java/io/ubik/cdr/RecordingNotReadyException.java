@@ -29,7 +29,11 @@ public class RecordingNotReadyException extends UBIKException {
   private final String state;
 
   public RecordingNotReadyException(String message, String state) {
-    super(message, 409, null);
+    this(message, state, "");
+  }
+
+  public RecordingNotReadyException(String message, String state, String requestId) {
+    super(message, 409, requestId, null);
     this.state = state;
   }
 

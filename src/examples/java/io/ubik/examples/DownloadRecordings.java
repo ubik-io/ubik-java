@@ -21,7 +21,7 @@ import io.ubik.cdr.CdrDetail;
 import io.ubik.cdr.RecordingChannel;
 import io.ubik.cdr.RecordingDownload;
 import io.ubik.cdr.RecordingItem;
-import io.ubik.cdr.RecordingNotReadyException;
+import io.ubik.cdr.RecordingState;
 import io.ubik.cdr.RecordingUnavailableException;
 import java.io.IOException;
 import java.nio.file.Path;
@@ -38,11 +38,12 @@ public final class DownloadRecordings {
   public static void mixdowns(UBIK client, CdrDetail cdr, Path folder) throws IOException {
     // [START mixdown-download]
     for (RecordingItem recording : cdr.getRecordingSessionList()) {
+      if (recording.getState() != RecordingState.PROCESSED) {
+        continue; // no file: for IN_PROGRESS and RECORDING_COMPLETE, get the CDR again later
+      }
       Path file = folder.resolve(recording.getRecordingSessionId() + ".mp3");
       try {
         client.recordings().downloadMixdownFile(cdr.getId(), recording.getMixdownFileId(), file);
-      } catch (RecordingNotReadyException e) {
-        // Not processed yet: try again later.
       } catch (RecordingUnavailableException e) {
         // This file will never exist: don't retry.
       }
@@ -54,12 +55,13 @@ public final class DownloadRecordings {
   public static void channels(UBIK client, CdrDetail cdr, Path folder) throws IOException {
     // [START channel-download]
     for (RecordingItem recording : cdr.getRecordingSessionList()) {
+      if (recording.getState() != RecordingState.PROCESSED) {
+        continue; // no files: for IN_PROGRESS and RECORDING_COMPLETE, get the CDR again later
+      }
       for (RecordingChannel channel : recording.getChannelList()) {
         Path file = folder.resolve(channel.getChannelId() + ".ogg");
         try {
           client.recordings().downloadChannelFile(cdr.getId(), channel.getFileId(), file);
-        } catch (RecordingNotReadyException e) {
-          // Not processed yet: try again later.
         } catch (RecordingUnavailableException e) {
           // This file will never exist: don't retry.
         }

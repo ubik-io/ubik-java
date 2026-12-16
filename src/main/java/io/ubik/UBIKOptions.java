@@ -16,7 +16,11 @@
 
 package io.ubik;
 
+import java.io.IOException;
+import java.nio.file.Paths;
+import java.time.Duration;
 import java.util.Objects;
+import java.util.function.UnaryOperator;
 
 /**
  * The settings of a UBIK client.
@@ -34,14 +38,22 @@ public final class UBIKOptions {
   /** The UBIK API's address. */
   public static final String DEFAULT_HOST = "https://ubik.io";
 
+  /** The default timeout of each API call: the UBIK servers' own. */
+  public static final Duration DEFAULT_TIMEOUT = Duration.ofSeconds(60);
+
+  /** The environment variable naming the API key file, read when setCredentials isn't called. */
+  public static final String API_KEY_FILE_ENV = "UBIK_API_KEY_FILE";
+
   private final String orgId;
   private final ApiKeyCredentials credentials;
   private final String host;
+  private final Duration timeout;
 
-  private UBIKOptions(Builder builder) {
+  private UBIKOptions(Builder builder, ApiKeyCredentials credentials) {
     this.orgId = builder.orgId;
-    this.credentials = builder.credentials;
+    this.credentials = credentials;
     this.host = builder.host;
+    this.timeout = builder.timeout;
   }
 
   /** Starts new options. */
@@ -64,6 +76,11 @@ public final class UBIKOptions {
     return host;
   }
 
+  /** How long each API call may take. */
+  public Duration getTimeout() {
+    return timeout;
+  }
+
   /**
    * Creates a client with these options. Create it once and share it: it
    * keeps its access tokens and is safe to use from several threads.
@@ -72,11 +89,12 @@ public final class UBIKOptions {
     return new UBIK(this);
   }
 
-  /** Builds {@link UBIKOptions}. setOrgId and setCredentials are required. */
+  /** Builds {@link UBIKOptions}. setOrgId is required. */
   public static final class Builder {
     private String orgId;
     private ApiKeyCredentials credentials;
     private String host = DEFAULT_HOST;
+    private Duration timeout = DEFAULT_TIMEOUT;
 
     private Builder() {}
 
@@ -86,7 +104,10 @@ public final class UBIKOptions {
       return this;
     }
 
-    /** Required. The API key the client signs in with. */
+    /**
+     * The API key the client signs in with. Default: the key file named by the
+     * {@value UBIKOptions#API_KEY_FILE_ENV} environment variable.
+     */
     public Builder setCredentials(ApiKeyCredentials credentials) {
       this.credentials = Objects.requireNonNull(credentials, "credentials");
       return this;
@@ -106,18 +127,51 @@ public final class UBIKOptions {
     }
 
     /**
+     * How long each API call may take, from sending it to reading its whole
+     * answer. Default: 60 seconds. Getting an access token has its own 30
+     * seconds, and a file upload or download 10 minutes.
+     *
+     * @throws IllegalArgumentException when it isn't at least 1 millisecond
+     */
+    public Builder setTimeout(Duration timeout) {
+      Objects.requireNonNull(timeout, "timeout");
+      if (timeout.compareTo(Duration.ofMillis(1)) < 0) {
+        throw new IllegalArgumentException("timeout must be at least 1 millisecond");
+      }
+      this.timeout = timeout;
+      return this;
+    }
+
+    /**
      * Builds the options.
      *
-     * @throws IllegalStateException when setOrgId or setCredentials wasn't called
+     * @throws IllegalStateException when setOrgId wasn't called, or when setCredentials wasn't and
+     *     the {@value UBIKOptions#API_KEY_FILE_ENV} environment variable doesn't name a key file
      */
     public UBIKOptions build() {
+      return build(System::getenv);
+    }
+
+    /** @param env reads an environment variable; the tests set it */
+    UBIKOptions build(UnaryOperator<String> env) {
       if (orgId == null || orgId.isEmpty()) {
         throw new IllegalStateException("setOrgId is required");
       }
-      if (credentials == null) {
-        throw new IllegalStateException("setCredentials is required");
+      return new UBIKOptions(this, credentials != null ? credentials : readKeyFile(env));
+    }
+
+    private static ApiKeyCredentials readKeyFile(UnaryOperator<String> env) {
+      String path = env.apply(API_KEY_FILE_ENV);
+      if (path == null || path.isEmpty()) {
+        throw new IllegalStateException(
+            "setCredentials is required, or the " + API_KEY_FILE_ENV + " environment variable");
       }
-      return new UBIKOptions(this);
+      try {
+        return ApiKeyCredentials.fromFile(Paths.get(path));
+      } catch (IOException | IllegalArgumentException e) {
+        throw new IllegalStateException(
+            "The key file named by " + API_KEY_FILE_ENV + " can't be used: " + e.getMessage(), e);
+      }
     }
   }
 }

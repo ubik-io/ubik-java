@@ -27,4 +27,8 @@ public class PermissionDeniedException extends UBIKException {
   public PermissionDeniedException(String message) {
     super(message, 403, null);
   }
+
+  public PermissionDeniedException(String message, String requestId) {
+    super(message, 403, requestId, null);
+  }
 }

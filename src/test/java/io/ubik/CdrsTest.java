@@ -187,6 +187,53 @@ class CdrsTest {
   }
 
   @Test
+  void aListCanStartAtALaterPage() {
+    String item =
+        JsonParser.parseString(PublicOpenAPI.CDR.postResponseExample(LIST_PATH, "200", null))
+            .getAsJsonObject().getAsJsonArray("data").get(0).toString();
+    server.route(LIST_PATH, 200, "application/json", "{\"data\":[" + item + "],\"total\":3}");
+    int count = 0;
+    for (CdrItem cdr :
+        client.cdrs().list(ListCdrsRequest.newBuilder().setNbPerPage(1).setPage(2).build())
+            .iterateAll()) {
+      assertNotNull(cdr.getId());
+      count++;
+    }
+    assertEquals(2, count, "pages 2 and 3");
+    List<Integer> pages = new ArrayList<>();
+    for (StubServer.Request request : server.requests(LIST_PATH)) {
+      pages.add(
+          JsonParser.parseString(request.body).getAsJsonObject().getAsJsonObject("list_query")
+              .getAsJsonObject("limit").get("page").getAsInt());
+    }
+    assertEquals(List.of(2, 3), pages);
+  }
+
+  @Test
+  void listWithoutARequestSendsTheDefaults() {
+    server.route(LIST_PATH, 200, "application/json", "{\"data\":[],\"total\":0}");
+    client.cdrs().list();
+    StubServer.Request request = server.requests(LIST_PATH).get(0);
+    PublicOpenAPI.CDR.assertValidRequest("POST", request.path, null, request.contentType, request.body);
+    assertEquals(
+        JsonParser.parseString(ListCdrsRequest.newBuilder().build().toJson(TestKeys.ORG_ID, 1)),
+        JsonParser.parseString(request.body));
+  }
+
+  @Test
+  void anIdThatWouldChangeThePathIsRefusedBeforeSending() {
+    for (String id : new String[] {"", ".", ".."}) {
+      assertThrows(IllegalArgumentException.class, () -> client.cdrs().get(id), "id \"" + id + "\"");
+      assertThrows(
+          IllegalArgumentException.class, () -> client.recordings().getMixdownFileLink(cdrId, id));
+      assertThrows(
+          IllegalArgumentException.class, () -> client.recordings().getChannelFileLink(id, "f"));
+    }
+    assertThrows(NullPointerException.class, () -> client.cdrs().get(null));
+    assertEquals(0, server.requests().size());
+  }
+
+  @Test
   void listReadsTheExampleWithoutLosingAValue() {
     String example = PublicOpenAPI.CDR.postResponseExample(LIST_PATH, "200", null);
     server.route(LIST_PATH, 200, "application/json", example);
@@ -288,10 +335,13 @@ class CdrsTest {
     PermissionDeniedException e403 =
         assertThrows(PermissionDeniedException.class, () -> client.cdrs().get("forbidden"));
     assertEquals(403, e403.getStatusCode());
+    assertEquals(server.requests("/api/v1/cdr/missing").get(0).requestId, e404.getRequestId());
+    assertEquals(server.requests("/api/v1/cdr/forbidden").get(0).requestId, e403.getRequestId());
 
     server.route("/api/v1/cdr/bad", 400, "text/plain", "org_id cannot be empty");
     UBIKException e400 = assertThrows(UBIKException.class, () -> client.cdrs().get("bad"));
     assertEquals(400, e400.getStatusCode());
+    assertEquals(server.requests("/api/v1/cdr/bad").get(0).requestId, e400.getRequestId());
     assertEquals("HTTP 400: org_id cannot be empty", e400.getMessage());
 
     server.route("/api/v1/cdr/error", 500, "text/plain", "");

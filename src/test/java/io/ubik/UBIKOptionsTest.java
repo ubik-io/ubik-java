@@ -19,10 +19,17 @@ package io.ubik;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Duration;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
-/** setOrgId and setCredentials are required, so a client never starts half set up. */
+/** A client never starts half set up: without an org id or an API key, build() fails. */
 class UBIKOptionsTest {
 
   @Test
@@ -54,8 +61,63 @@ class UBIKOptionsTest {
   @Test
   void requiresTheCredentials() {
     UBIKOptions.Builder builder = UBIKOptions.newBuilder().setOrgId(TestKeys.ORG_ID);
-    IllegalStateException e = assertThrows(IllegalStateException.class, builder::build);
-    assertEquals("setCredentials is required", e.getMessage());
+    for (String value : new String[] {null, ""}) {
+      IllegalStateException e =
+          assertThrows(IllegalStateException.class, () -> builder.build(name -> value));
+      assertEquals(
+          "setCredentials is required, or the UBIK_API_KEY_FILE environment variable",
+          e.getMessage());
+    }
+  }
+
+  @Test
+  void readsTheKeyFileTheEnvironmentNames(@TempDir Path dir) throws Exception {
+    Path file = dir.resolve("key.json");
+    Files.write(file, TestKeys.keyFileJson().getBytes(StandardCharsets.UTF_8));
+    UBIKOptions options =
+        UBIKOptions.newBuilder()
+            .setOrgId(TestKeys.ORG_ID)
+            .build(name -> name.equals("UBIK_API_KEY_FILE") ? file.toString() : null);
+    assertEquals(TestKeys.KEY_ID, options.getCredentials().getKeyId());
+  }
+
+  @Test
+  void setCredentialsWinsOverTheEnvironment() {
+    ApiKeyCredentials credentials = TestKeys.credentials();
+    UBIKOptions options =
+        UBIKOptions.newBuilder()
+            .setOrgId(TestKeys.ORG_ID)
+            .setCredentials(credentials)
+            .build(name -> "/no/such/file");
+    assertSame(credentials, options.getCredentials());
+  }
+
+  @Test
+  void aKeyFileFromTheEnvironmentThatCantBeUsedSaysWhichVariable(@TempDir Path dir)
+      throws Exception {
+    UBIKOptions.Builder builder = UBIKOptions.newBuilder().setOrgId(TestKeys.ORG_ID);
+    IllegalStateException missing =
+        assertThrows(
+            IllegalStateException.class,
+            () -> builder.build(name -> dir.resolve("none.json").toString()));
+    assertTrue(missing.getMessage().contains("UBIK_API_KEY_FILE"), missing.getMessage());
+    assertTrue(missing.getCause() instanceof IOException);
+
+    Path notAKey = dir.resolve("other.json");
+    Files.write(notAKey, "{}".getBytes(StandardCharsets.UTF_8));
+    IllegalStateException wrong =
+        assertThrows(IllegalStateException.class, () -> builder.build(name -> notAKey.toString()));
+    assertTrue(wrong.getMessage().contains("The key file has no id"), wrong.getMessage());
+  }
+
+  @Test
+  void theTimeoutIsAMinuteUnlessSet() {
+    UBIKOptions.Builder builder =
+        UBIKOptions.newBuilder().setOrgId(TestKeys.ORG_ID).setCredentials(TestKeys.credentials());
+    assertEquals(Duration.ofSeconds(60), builder.build().getTimeout());
+    assertEquals(Duration.ofSeconds(5), builder.setTimeout(Duration.ofSeconds(5)).build().getTimeout());
+    assertThrows(IllegalArgumentException.class, () -> builder.setTimeout(Duration.ZERO));
+    assertThrows(IllegalArgumentException.class, () -> builder.setTimeout(Duration.ofSeconds(-1)));
   }
 
   @Test

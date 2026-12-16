@@ -18,6 +18,6 @@
  * Java library for the UBIK API.
  *
  * <p>Create a client with {@code UBIKOptions}, then call the API through its
- * services. Not released yet: the API of this library is still being built.
+ * services.
  */
 package io.ubik;

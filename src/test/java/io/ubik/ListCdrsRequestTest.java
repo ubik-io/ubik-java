@@ -57,6 +57,13 @@ class ListCdrsRequestTest {
   }
 
   @Test
+  void aPageStartsAtOne() {
+    assertThrows(IllegalArgumentException.class, () -> ListCdrsRequest.newBuilder().setPage(0));
+    assertEquals(1, ListCdrsRequest.newBuilder().build().getPage());
+    assertEquals(3, ListCdrsRequest.newBuilder().setPage(3).build().getPage());
+  }
+
+  @Test
   void aResourceIdNeedsAResourceType() {
     IllegalStateException e =
         assertThrows(

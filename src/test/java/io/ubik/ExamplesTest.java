@@ -27,6 +27,7 @@ import io.ubik.cdr.CdrDetail;
 import io.ubik.cdr.CdrItem;
 import io.ubik.cdr.RecordingChannel;
 import io.ubik.cdr.RecordingItem;
+import io.ubik.cdr.RecordingState;
 import io.ubik.examples.ClientSetup;
 import io.ubik.examples.DownloadRecordings;
 import io.ubik.examples.FirstCall;
@@ -174,7 +175,13 @@ class ExamplesTest {
     assertTrue(!exampleCdr.getRecordingSessionList().isEmpty(), "the example has recordings");
     int mixdowns = 0;
     int channels = 0;
+    int withoutFile = 0;
     for (RecordingItem recording : exampleCdr.getRecordingSessionList()) {
+      if (recording.getState() != RecordingState.PROCESSED) {
+        assertEquals("", recording.getMixdownFileId());
+        withoutFile++;
+        continue;
+      }
       routeLink("mixdown", recording.getMixdownFileId());
       mixdowns++;
       for (RecordingChannel channel : recording.getChannelList()) {
@@ -182,6 +189,7 @@ class ExamplesTest {
         channels++;
       }
     }
+    assertTrue(mixdowns > 0 && withoutFile > 0, "the example has recordings with and without files");
     DownloadRecordings.mixdowns(client, exampleCdr, dir);
     DownloadRecordings.channels(client, exampleCdr, dir);
     assertEquals(mixdowns, countFiles(".mp3"));
@@ -222,6 +230,14 @@ class ExamplesTest {
     assertThrows(PermissionDeniedException.class, () -> HandleErrors.getOrNull(client, "forbidden"));
     server.route("/api/v1/cdr/broken", 500, "text/plain", "");
     assertNull(HandleErrors.getOrNull(client, "broken"));
+    UBIK unreachable =
+        UBIKOptions.newBuilder()
+            .setOrgId(TestKeys.ORG_ID)
+            .setCredentials(TestKeys.credentials())
+            .setHost("http://127.0.0.1:1")
+            .build()
+            .getService();
+    assertNull(HandleErrors.getOrNull(unreachable, "any"));
     assertEquals(exampleCdr.getId(), HandleErrors.getOrNull(client, exampleCdr.getId()).getId());
   }
 

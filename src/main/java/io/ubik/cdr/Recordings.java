@@ -17,10 +17,11 @@
 package io.ubik.cdr;
 
 import io.ubik.UBIKException;
+import io.ubik.internal.ApiRequest;
+import io.ubik.internal.ApiResponse;
 import io.ubik.internal.Transport;
 import java.io.IOException;
 import java.io.OutputStream;
-import java.net.http.HttpResponse;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Objects;
@@ -129,41 +130,43 @@ public final class Recordings {
   }
 
   private RecordingDownload getLink(String kind, String cdrId, String fileId) {
-    Objects.requireNonNull(cdrId, "cdrId");
-    Objects.requireNonNull(fileId, "fileId");
-    HttpResponse<String> response =
-        transport.get(
-            "/api/v1/cdr/"
-                + Transport.encode(cdrId)
-                + "/recording/dl/"
-                + kind
-                + "/"
-                + Transport.encode(fileId),
-            Cdrs.scope(transport.getOrgId()));
-    if (response.statusCode() == 409) {
+    String orgId = transport.getOrgId();
+    String path =
+        "/api/v1/cdr/"
+            + ApiRequest.segment(cdrId, "cdrId")
+            + "/recording/dl/"
+            + kind
+            + "/"
+            + ApiRequest.segment(fileId, "fileId");
+    ApiResponse response =
+        transport.send(ApiRequest.of("GET", path, Cdrs.scope(orgId)).query("org_id", orgId));
+    if (response.getStatusCode() == 409) {
       throw notProcessed(response);
     }
-    Transport.check(response);
-    RecordingDownload link = Cdrs.parse(response, RecordingDownload.class);
+    RecordingDownload link = response.check().parse(RecordingDownload.class);
     if (link.getDownloadUrl() == null || link.getDownloadUrl().isEmpty()) {
-      throw new UBIKException("The response has no download_url", response.statusCode(), null);
+      throw new UBIKException(
+          "The response has no download_url",
+          response.getStatusCode(),
+          response.getRequestId(),
+          null);
     }
     return link;
   }
 
-  private static UBIKException notProcessed(HttpResponse<String> response) {
-    String body = response.body() == null ? "" : response.body().trim();
+  private static UBIKException notProcessed(ApiResponse response) {
+    String body = response.getText();
     String state = body.startsWith(RECORDING_IS) ? body.substring(RECORDING_IS.length()) : "";
     String message = "HTTP 409: " + body;
     switch (state) {
       case "IN_PROGRESS":
       case "RECORDING_COMPLETE":
-        return new RecordingNotReadyException(message, state);
+        return new RecordingNotReadyException(message, state, response.getRequestId());
       case "FAILED_TOO_MANY_RETRIES":
       case "EXPIRED":
-        return new RecordingUnavailableException(message, state);
+        return new RecordingUnavailableException(message, state, response.getRequestId());
       default:
-        return new UBIKException(message, 409, null);
+        return new UBIKException(message, 409, response.getRequestId(), null);
     }
   }
 }

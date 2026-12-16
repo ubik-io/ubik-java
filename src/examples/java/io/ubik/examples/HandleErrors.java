@@ -16,6 +16,7 @@
 
 package io.ubik.examples;
 
+import io.ubik.ConnectionException;
 import io.ubik.NotFoundException;
 import io.ubik.PermissionDeniedException;
 import io.ubik.UBIK;
@@ -36,9 +37,12 @@ public final class HandleErrors {
       return null; // no such CDR in this organization
     } catch (PermissionDeniedException e) {
       throw e; // the API key lacks "Call history: Read"
+    } catch (ConnectionException e) {
+      return null; // no answer: the network failed, or the timeout passed
     } catch (UBIKException e) {
-      System.err.println("HTTP " + e.getStatusCode() + ": " + e.getMessage());
-      return null; // 0 when there was no response
+      // The request id lets UBIK support find the request.
+      System.err.println(e.getMessage() + " (request " + e.getRequestId() + ")");
+      return null;
     }
     // [END errors]
   }
