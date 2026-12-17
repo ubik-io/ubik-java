@@ -124,7 +124,7 @@ if (quality.getState() == QualityState.AVAILABLE) {
 }
 ```
 
-A call older than 15 days comes back with the state `EXPIRED`, and one without quality data with `NONE`: both are answers, not errors. `getQualityPage` on such a call is a `NotFoundException`. When the quality data can't be read, both throw a `UBIKException` with the status 502: try again later. Without a page the API gives page 0, and without a slice size slices of 250 ms (from 100 to 60000).
+A call older than 15 days comes back with the state `EXPIRED`, and one without quality data with `NONE`: both are answers, not errors. `getQualityPage` on such a call is a `NotFoundException`. When the quality data can't be read, both throw a `UBIKException` with the status 502: try again later. Without a page the API gives page 0, and without a slice size (or with 0) slices of 250 ms; a size is from 100 to 60000.
 
 ### Call totals
 

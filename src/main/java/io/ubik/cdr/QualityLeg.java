@@ -112,7 +112,7 @@ public final class QualityLeg {
   }
 
   /**
-   * How many pages {@link Cdrs#getQualityPage} has for this leg, from 0.
+   * How many pages {@link Cdrs#getQualityPage} has for this leg.
    */
   public int getPageCount() {
     return pageCount;

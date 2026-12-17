@@ -16,7 +16,10 @@
 
 package io.ubik.cdr;
 
-/** A OutboundResourceRef resource_type value of the API. New values can appear: they read as UNRECOGNIZED. */
+/**
+ * An OutboundResourceRef resource_type value of the API. New values can appear: they read as
+ * UNRECOGNIZED.
+ */
 public enum OutboundResourceType {
   /** USER. */
   USER("USER"),

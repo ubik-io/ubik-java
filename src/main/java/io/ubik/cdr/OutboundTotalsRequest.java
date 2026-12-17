@@ -26,7 +26,8 @@ import java.util.Objects;
  * phone.
  *
  * <pre>{@code
- * OutboundTotalsRequest request = OutboundTotalsRequest.newBuilder(periodStartMilli, periodEndMilli)
+ * OutboundTotalsRequest request =
+ *     OutboundTotalsRequest.newBuilder(periodStartMilli, periodEndMilli)
  *     .setResourceType(OutboundTotalsResourceType.USER)
  *     .setResourceId(userId)
  *     .build();
@@ -115,7 +116,10 @@ public final class OutboundTotalsRequest {
       this.periodEndMilli = periodEndMilli;
     }
 
-    /** Only the calls of one resource of this type: USER or PHONE. Needs setResourceId. */
+    /**
+     * Only the calls of one resource of this type: USER or PHONE. Needs
+     * setResourceId.
+     */
     public Builder setResourceType(OutboundTotalsResourceType resourceType) {
       this.resourceType = Objects.requireNonNull(resourceType, "resourceType");
       return this;

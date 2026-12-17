@@ -268,14 +268,22 @@ class TotalsTest {
   }
 
   @Test
+  void aForbiddenTotalsIsAPermissionDeniedException() {
+    server.route(TOTALS, 403, "text/plain", "forbidden");
+    assertThrows(
+        PermissionDeniedException.class,
+        () -> client.cdrs().getTotals(TotalsRequest.newBuilder(START, END).build()));
+  }
+
+  @Test
   void aRefusalKeepsTheApiMessage() {
-    server.route(TOTALS, 400, "text/plain", "the window is at most 366 days");
+    server.route(TOTALS, 400, "text/plain", "the start_timestamp_milli window may span at most 366 days");
     UBIKException e =
         assertThrows(
             UBIKException.class,
             () -> client.cdrs().getTotals(TotalsRequest.newBuilder(START, END).build()));
     assertEquals(400, e.getStatusCode());
-    assertEquals("HTTP 400: the window is at most 366 days", e.getMessage());
+    assertEquals("HTTP 400: the start_timestamp_milli window may span at most 366 days", e.getMessage());
     assertEquals(server.requests(TOTALS).get(0).requestId, e.getRequestId());
 
     server.route(OUTBOUND, 403, "text/plain", "forbidden");

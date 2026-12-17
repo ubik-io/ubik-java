@@ -149,13 +149,13 @@ public final class Cdrs {
    * @param id the CDR's id
    * @param legId a {@link QualityLeg#getLegId()} from {@link #getQuality}
    * @param page the page, from 0 to the leg's page count - 1
-   * @param bucketMilli the size of a slice, in milliseconds, from 100 to 60000; sent as given, and
-   *     the API refuses a value out of bounds with a 400
+   * @param bucketMilli the size of a slice, in milliseconds, from 100 to 60000; sent as given: the
+   *     API refuses 1 to 99 and over 60000 with a 400, and gives slices of 250 ms for 0
    * @throws IllegalArgumentException when page is negative
    * @throws io.ubik.NotFoundException when the CDR, the leg or the page doesn't exist, or the
    *     quality data has expired
    * @throws UBIKException with status 502 when the quality data can't be read: try again later;
-   *     400 for a bucketMilli out of bounds; for any other refusal or a network error
+   *     400 for a bucketMilli the API refuses; for any other refusal or a network error
    */
   public QualityPage getQualityPage(String id, String legId, int page, int bucketMilli) {
     return qualityPage(id, legId, page, bucketMilli);

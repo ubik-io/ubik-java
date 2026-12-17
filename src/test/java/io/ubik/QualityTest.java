@@ -156,10 +156,19 @@ class QualityTest {
         assertThrows(NotFoundException.class, () -> client.cdrs().getQuality("missing"));
     assertEquals("HTTP 404: " + notFound, e404.getMessage());
 
-    server.route(QUALITY, 502, "text/plain", "quality data unavailable");
+    // The published 502 has no body.
+    server.route(QUALITY, 502, "text/plain", "");
     UBIKException e502 = assertThrows(UBIKException.class, () -> client.cdrs().getQuality("cdr-1"));
     assertEquals(502, e502.getStatusCode());
+    assertEquals("HTTP 502", e502.getMessage());
     assertEquals(server.requests(QUALITY).get(0).requestId, e502.getRequestId());
+
+    server.route("/api/v1/cdr/forbidden/quality", 403, "text/plain", "forbidden");
+    assertThrows(PermissionDeniedException.class, () -> client.cdrs().getQuality("forbidden"));
+    server.route("/api/v1/cdr/forbidden/quality/leg-1", 403, "text/plain", "forbidden");
+    assertThrows(
+        PermissionDeniedException.class,
+        () -> client.cdrs().getQualityPage("forbidden", "leg-1"));
   }
 
   @Test
@@ -268,6 +277,8 @@ class QualityTest {
   void idsAreEncodedInThePath() {
     server.route("/api/v1/cdr/a b/quality/l/1", 200, "application/json", pageExample);
     client.cdrs().getQualityPage("a b", "l/1");
-    assertEquals(1, server.requests("/api/v1/cdr/a b/quality/l/1").size());
+    assertEquals(
+        "/api/v1/cdr/a%20b/quality/l%2F1",
+        server.requests("/api/v1/cdr/a b/quality/l/1").get(0).rawPath);
   }
 }

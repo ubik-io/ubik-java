@@ -128,6 +128,12 @@ class RecordingsTest {
   }
 
   @Test
+  void aRefusedGetIsAPermissionDeniedException() {
+    server.route("/api/v1/cdr/cdr-1/recording/rec-1", 403, "text/plain", "forbidden");
+    assertThrows(PermissionDeniedException.class, () -> client.recordings().get("cdr-1", "rec-1"));
+  }
+
+  @Test
   void getRefusesAnIdThatWouldChangeThePath() {
     for (String id : new String[] {"", ".", ".."}) {
       assertThrows(IllegalArgumentException.class, () -> client.recordings().get(id, "rec-1"));

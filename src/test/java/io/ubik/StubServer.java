@@ -42,6 +42,8 @@ final class StubServer implements AutoCloseable {
     final String userAgent;
     final String requestId;
     final String body;
+    /** The path as it was sent, still percent-encoded. */
+    final String rawPath;
 
     Request(
         String method,
@@ -51,7 +53,8 @@ final class StubServer implements AutoCloseable {
         String contentType,
         String userAgent,
         String requestId,
-        String body) {
+        String body,
+        String rawPath) {
       this.method = method;
       this.path = path;
       this.query = query;
@@ -60,6 +63,7 @@ final class StubServer implements AutoCloseable {
       this.userAgent = userAgent;
       this.requestId = requestId;
       this.body = body;
+      this.rawPath = rawPath;
     }
   }
 
@@ -99,7 +103,8 @@ final class StubServer implements AutoCloseable {
                     exchange.getRequestHeaders().getFirst("Content-Type"),
                     exchange.getRequestHeaders().getFirst("User-Agent"),
                     exchange.getRequestHeaders().getFirst("UBIK-Req-Id"),
-                    requestBody));
+                    requestBody,
+                    exchange.getRequestURI().getRawPath()));
           }
           Response response = null;
           synchronized (requests) {

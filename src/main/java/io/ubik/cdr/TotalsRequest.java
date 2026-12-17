@@ -115,7 +115,10 @@ public final class TotalsRequest {
       this.periodEndMilli = periodEndMilli;
     }
 
-    /** Only the calls of one resource of this type: PHONE_NUMBER, EXTENSION or USER. Needs setResourceId. */
+    /**
+     * Only the calls of one resource of this type: PHONE_NUMBER, EXTENSION or USER. Needs
+     * setResourceId.
+     */
     public Builder setResourceType(TotalsResourceType resourceType) {
       this.resourceType = Objects.requireNonNull(resourceType, "resourceType");
       return this;

@@ -159,6 +159,35 @@ class CdrModelContractTest {
   }
 
   @Test
+  void eachNumberFieldCanHoldItsSchemaValues() {
+    // A nullable number held in a primitive would read "not measured" as 0; an int64 held in an
+    // int would overflow.
+    Map<String, Schema> schemas = PublicOpenAPI.CDR.model().getComponents().getSchemas();
+    for (Map.Entry<String, Class<?>> model : MODELS.entrySet()) {
+      Map<String, Schema> properties = schemas.get(model.getKey()).getProperties();
+      for (Field field : model.getValue().getDeclaredFields()) {
+        SerializedName name = field.getAnnotation(SerializedName.class);
+        if (name == null) {
+          continue;
+        }
+        Schema<?> property = properties.get(name.value());
+        String where = model.getKey() + "." + name.value();
+        boolean number = "integer".equals(property.getType()) || "number".equals(property.getType());
+        if (!number) {
+          continue;
+        }
+        if (Boolean.TRUE.equals(property.getNullable())) {
+          assertEquals(false, field.getType().isPrimitive(), where + " is nullable");
+        }
+        if ("int64".equals(property.getFormat())) {
+          assertEquals(
+              true, field.getType() == long.class || field.getType() == Long.class, where + " is int64");
+        }
+      }
+    }
+  }
+
+  @Test
   void eachEnumHasExactlyItsSchemaValues() {
     Map<String, Schema> schemas = PublicOpenAPI.CDR.model().getComponents().getSchemas();
     assertEnum(Direction.class, enumOf(schemas, "CDRItem", "direction"));
