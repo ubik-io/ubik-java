@@ -20,6 +20,7 @@ import io.ubik.audio.AudioFiles;
 import io.ubik.cdr.Cdrs;
 import io.ubik.cdr.Recordings;
 import io.ubik.extension.Extensions;
+import io.ubik.ivr.Ivr;
 import io.ubik.internal.TokenSource;
 import io.ubik.internal.Transport;
 import io.ubik.org.Org;
@@ -48,6 +49,7 @@ public final class UBIK {
   private final PhoneNumbers phoneNumbers;
   private final Phones phones;
   private final Extensions extensions;
+  private final Ivr ivr;
   private final FileStorage storage;
   private final AudioFiles audio;
 
@@ -82,6 +84,7 @@ public final class UBIK {
     this.phoneNumbers = new PhoneNumbers(transport);
     this.phones = new Phones(transport);
     this.extensions = new Extensions(transport);
+    this.ivr = new Ivr(transport);
     this.storage = new FileStorage(transport);
     this.audio = new AudioFiles(transport);
   }
@@ -119,6 +122,11 @@ public final class UBIK {
   /** The extensions of your organization. */
   public Extensions extensions() {
     return extensions;
+  }
+
+  /** The virtual receptionists of your organization. */
+  public Ivr ivr() {
+    return ivr;
   }
 
   /** The files of your organization: add, upload, follow, read and remove. */

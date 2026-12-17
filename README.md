@@ -326,6 +326,39 @@ client.storage().remove(file.getId()); // a DONE file: its content is erased
 
 Every API key can use files and audio files. Subscribe after `add()` and before `upload()`, so no status is missed. A subscription reconnects on its own, calling `onReconnect()` (updates sent while it was down are lost: read the file again), and stays open after a final status: close it. Its listener is called one at a time, on the subscription's own daemon thread. An upload is at most 100 MB and has 10 minutes. On Java 11, an interrupted upload keeps sending in the background.
 
+### Virtual receptionists
+
+```java
+import io.ubik.ivr.*;
+
+// Search, or every virtual receptionist by creation time.
+ListIvrResponse found = client.ivr().search("main menu");
+for (GetIvrResponse ivr : client.ivr().list().iterateAll()) {
+  TransferType keyOne = ivr.getIncomingCalls().getOne().getType();
+}
+
+// Add one with a converted greeting (every key DISABLED, one play, 5 s wait, then HANGUP).
+String greetingId = client.audio().upload(content, "Main menu greeting.mp3").getId();
+String ivrId = client.ivr()
+    .add(AddIvrRequest.newBuilder("Main menu", greetingId, Language.EN).build())
+    .getId();
+
+// Change only what is set: each key set is replaced, the others stay.
+client.ivr().update(ivrId, UpdateIvrRequest.newBuilder()
+    .setIncomingCalls(IncomingCallsUpdate.newBuilder()
+        .setOne(IvrTransferConfig.extension(extensionId))
+        .setNine(IvrTransferConfig.directory())
+        .setZero(IvrTransferConfig.voicemail(extensionId))
+        .build())
+    .setPlayAudioNbTimes(2)
+    .setOnAudioComplete(IvrTransferConfig.hangup())
+    .build());
+
+client.ivr().remove(ivrId); // with its greeting; can't be undone
+```
+
+Every API key can read the virtual receptionists. Adding, updating and removing need the right "Virtual receptionists: Read / Write". A replaced greeting is deleted. DISABLED is not routed: on a key, the caller hears that the option is invalid; at the end of the greeting, the greeting plays again. A key whose extension or receptionist no longer exists reads as DISABLED. A type or language this library doesn't know yet reads as `UNRECOGNIZED`, and `getTypeValue()` or `getLanguageValue()` gives it.
+
 ### Receive webhooks
 
 Check each request with your webhook's signing secret, then read its event. Pass the body exactly as received:
