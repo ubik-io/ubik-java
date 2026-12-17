@@ -25,6 +25,7 @@ import io.ubik.org.Activation;
 import io.ubik.org.Address;
 import io.ubik.org.GetOrgResponse;
 import io.ubik.user.GetUserResponse;
+import io.ubik.user.ListUserRequest;
 import io.ubik.user.ListUserResponse;
 import io.ubik.user.MfaConfig;
 import io.ubik.user.MfaMethod;
@@ -68,10 +69,24 @@ class OrgUserModelContractTest {
     List<String> sort = values(property(auth, "Sort", "field_name").getEnum());
     assertEquals(true, sort.remove(""));
     assertEnum(UserSortField.class, sort);
-    // Every field the list filters on has its setter in ListUserRequest.
-    assertEquals(
-        new TreeSet<>(List.of("email", "fullname", "last_activity_timestamp_milli")),
-        new TreeSet<>(values(property(auth, "Operation", "field_name").getEnum())));
+    // Every field the list filters on has its setter in ListUserRequest: one call of each setter
+    // sends exactly the yaml's filter fields.
+    String body =
+        ListUserRequest.newBuilder()
+            .setEmail(Operator.EQUAL, "a@example.com")
+            .setFullname(Operator.EQUAL, "A")
+            .setLastActivityTimestampMilli(Operator.EQUAL, 0L)
+            .build()
+            .toJson("org", 1);
+    TreeSet<String> sent = new TreeSet<>();
+    for (com.google.gson.JsonElement operation :
+        com.google.gson.JsonParser.parseString(body).getAsJsonObject()
+            .getAsJsonObject("list_query").getAsJsonObject("filter")
+            .getAsJsonArray("operation_list")) {
+      sent.add(operation.getAsJsonObject().get("field_name").getAsString());
+    }
+    assertEquals(new TreeSet<>(values(property(auth, "Operation", "field_name").getEnum())), sent);
+    assertEquals(3, filterSetterCount(), "one filter setter per field");
   }
 
   private static void assertModels(PublicOpenAPI file, Map<String, Class<?>> models) {
@@ -96,6 +111,21 @@ class OrgUserModelContractTest {
       }
       assertEquals(new TreeSet<>(properties.keySet()), java, model.getKey());
     }
+  }
+
+  private static int filterSetterCount() {
+    TreeSet<String> names = new TreeSet<>();
+    for (java.lang.reflect.Method method : ListUserRequest.Builder.class.getDeclaredMethods()) {
+      String name = method.getName();
+      if (java.lang.reflect.Modifier.isPublic(method.getModifiers())
+          && name.startsWith("set")
+          && !name.equals("setSort")
+          && !name.equals("setNbPerPage")
+          && !name.equals("setPage")) {
+        names.add(name);
+      }
+    }
+    return names.size();
   }
 
   private static Schema<?> property(Map<String, Schema> schemas, String schema, String name) {

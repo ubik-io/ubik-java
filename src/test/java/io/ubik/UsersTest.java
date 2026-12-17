@@ -96,7 +96,11 @@ class UsersTest {
   void searchRefusesAnEmptyOrBlankQBeforeSending() {
     // Go's strings.TrimSpace, the API's trim, removes these: tab, line feed, vertical tab, form
     // feed, carriage return, space, U+0085, no-break space, and the other Unicode spaces.
-    String[] blanks = {"", " ", "\t\n\u000B\f\r", "\u0085", "\u00A0", "\u2003\u2028\u2029\u3000"};
+    String[] blanks = {
+      "", " ", "\t\n\u000B\f\r", "\u0085", "\u00A0", "\u1680",
+      "\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200A",
+      "\u2028\u2029\u202F\u205F\u3000"
+    };
     for (String q : blanks) {
       assertThrows(IllegalArgumentException.class, () -> client.users().search(q), "q=" + q);
     }
@@ -106,10 +110,12 @@ class UsersTest {
 
   @Test
   void searchSendsAQWithOnlyACharacterGoDoesNotTrim() {
-    // U+200B (zero width space) is not a space for Go: the API searches it.
+    // U+200B, U+180E and U+FEFF are not spaces for Go: the API searches them.
     server.route(SEARCH, 200, "application/json", "{\"data\":[],\"total\":0}");
     client.users().search("\u200B");
-    assertEquals(1, server.requests(SEARCH).size());
+    client.users().search("\u180E");
+    client.users().search("\uFEFF");
+    assertEquals(3, server.requests(SEARCH).size());
   }
 
   @Test

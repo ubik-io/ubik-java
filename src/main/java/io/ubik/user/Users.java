@@ -94,7 +94,7 @@ public final class Users {
    *
    * @param email the user's email, as typed: the API ignores its case
    * @throws IllegalArgumentException before sending, when the email is empty, or when its base64
-   *     holds a /, which the API can't read (only with a ? or a non-ASCII character)
+   *     holds a /, which the API can't read (only with a ?, a DEL or a non-ASCII character)
    * @throws io.ubik.NotFoundException when no user of the organization has this email
    * @throws UBIKException for any other refusal or a network error
    */
