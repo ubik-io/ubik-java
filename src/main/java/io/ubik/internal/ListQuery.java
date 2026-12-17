@@ -38,6 +38,18 @@ public final class ListQuery {
     return this;
   }
 
+  /**
+   * The query with its filter only, for a call that takes a list query but neither sorts nor
+   * pages (the API accepts its sort and limit, and they change nothing).
+   */
+  public JsonObject toJson() {
+    JsonObject filter = new JsonObject();
+    filter.add("operation_list", operationList);
+    JsonObject listQuery = new JsonObject();
+    listQuery.add("filter", filter);
+    return listQuery;
+  }
+
   /** The whole query: every list sends its filter, its order and its page. */
   public JsonObject toJson(String sortFieldName, boolean isAscending, int nbPerPage, int page) {
     JsonObject filter = new JsonObject();

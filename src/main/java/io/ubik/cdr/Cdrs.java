@@ -88,6 +88,147 @@ public final class Cdrs {
     return list(ListCdrsRequest.newBuilder().build());
   }
 
+  /**
+   * The audio quality of a CDR: a summary of each leg of your organization's
+   * phones, kept 15 days. A call older than that comes back with state
+   * EXPIRED, and one without quality data with NONE: both are answers, not
+   * errors. Each leg's page count says how many pages {@link #getQualityPage}
+   * has.
+   *
+   * @param id the CDR's id
+   * @throws io.ubik.NotFoundException when the CDR doesn't exist in this organization
+   * @throws UBIKException with status 502 when the quality data can't be read: try again later;
+   *     for any other refusal or a network error
+   */
+  public Quality getQuality(String id) {
+    String orgId = transport.getOrgId();
+    return transport
+        .send(
+            ApiRequest.of(
+                    "GET", "/api/v1/cdr/" + ApiRequest.segment(id, "id") + "/quality", scope(orgId))
+                .query("org_id", orgId))
+        .check()
+        .parse(Quality.class);
+  }
+
+  /**
+   * The first page of a leg's quality graph, in slices of 250 ms (the API's
+   * defaults).
+   *
+   * @param id the CDR's id
+   * @param legId a {@link QualityLeg#getLegId()} from {@link #getQuality}
+   * @throws io.ubik.NotFoundException when the CDR, the leg or the page doesn't exist, or the
+   *     quality data has expired
+   * @throws UBIKException with status 502 when the quality data can't be read: try again later;
+   *     for any other refusal or a network error
+   */
+  public QualityPage getQualityPage(String id, String legId) {
+    return qualityPage(id, legId, null, null);
+  }
+
+  /**
+   * One page of a leg's quality graph, in slices of 250 ms (the API's
+   * default).
+   *
+   * @param id the CDR's id
+   * @param legId a {@link QualityLeg#getLegId()} from {@link #getQuality}
+   * @param page the page, from 0 to the leg's page count - 1
+   * @throws IllegalArgumentException when page is negative
+   * @throws io.ubik.NotFoundException when the CDR, the leg or the page doesn't exist, or the
+   *     quality data has expired
+   * @throws UBIKException with status 502 when the quality data can't be read: try again later;
+   *     for any other refusal or a network error
+   */
+  public QualityPage getQualityPage(String id, String legId, int page) {
+    return qualityPage(id, legId, page, null);
+  }
+
+  /**
+   * One page of a leg's quality graph, cut into slices of bucketMilli.
+   *
+   * @param id the CDR's id
+   * @param legId a {@link QualityLeg#getLegId()} from {@link #getQuality}
+   * @param page the page, from 0 to the leg's page count - 1
+   * @param bucketMilli the size of a slice, in milliseconds, from 100 to 60000; sent as given: the
+   *     API refuses 1 to 99 and over 60000 with a 400, and gives slices of 250 ms for 0
+   * @throws IllegalArgumentException when page is negative
+   * @throws io.ubik.NotFoundException when the CDR, the leg or the page doesn't exist, or the
+   *     quality data has expired
+   * @throws UBIKException with status 502 when the quality data can't be read: try again later;
+   *     400 for a bucketMilli the API refuses; for any other refusal or a network error
+   */
+  public QualityPage getQualityPage(String id, String legId, int page, int bucketMilli) {
+    return qualityPage(id, legId, page, bucketMilli);
+  }
+
+  private QualityPage qualityPage(String id, String legId, Integer page, Integer bucketMilli) {
+    if (page != null && page < 0) {
+      throw new IllegalArgumentException("page can't be negative");
+    }
+    String orgId = transport.getOrgId();
+    ApiRequest request =
+        ApiRequest.of(
+                "GET",
+                "/api/v1/cdr/"
+                    + ApiRequest.segment(id, "id")
+                    + "/quality/"
+                    + ApiRequest.segment(legId, "legId"),
+                scope(orgId))
+            .query("org_id", orgId);
+    if (page != null) {
+      request.query("page", Integer.toString(page));
+    }
+    if (bucketMilli != null) {
+      request.query("bucket_milli", Integer.toString(bucketMilli));
+    }
+    return transport.send(request).check().parse(QualityPage.class);
+  }
+
+  /**
+   * The totals of the organization's incoming calls from outside numbers,
+   * per half-hour (UTC), over a period of at most 366 days: how many calls,
+   * how each one ended, how long callers waited for a person to answer, the
+   * calls put on hold, and whether the missed calls were called back.
+   * Internal calls are not counted. Add the half-hours up in your own time
+   * zone.
+   *
+   * @throws UBIKException with status 400 when the request is refused, for example a period
+   *     longer than 366 days; for any other refusal or a network error
+   */
+  public TotalsResponse getTotals(TotalsRequest request) {
+    Objects.requireNonNull(request, "request");
+    String orgId = transport.getOrgId();
+    return transport
+        .send(
+            ApiRequest.of("POST", "/api/v1/cdr/totals", scope(orgId))
+                .json(request.toJson(orgId)))
+        .check()
+        .parse(TotalsResponse.class);
+  }
+
+  /**
+   * The totals of the organization's calls to outside numbers, per half-hour
+   * (UTC), over a period of at most 366 days: how many calls, how many were
+   * answered and how long the answered calls lasted; the same calls are also
+   * added up per user and per phone that placed them, each described as it
+   * is now. Calls to numbers of other organizations on UBIK are counted;
+   * internal and emergency calls are not. Add the half-hours up in your own
+   * time zone.
+   *
+   * @throws UBIKException with status 400 when the request is refused, for example a period
+   *     longer than 366 days; for any other refusal or a network error
+   */
+  public OutboundTotalsResponse getOutboundTotals(OutboundTotalsRequest request) {
+    Objects.requireNonNull(request, "request");
+    String orgId = transport.getOrgId();
+    return transport
+        .send(
+            ApiRequest.of("POST", "/api/v1/cdr/outbound/totals", scope(orgId))
+                .json(request.toJson(orgId)))
+        .check()
+        .parse(OutboundTotalsResponse.class);
+  }
+
   private Page<CdrItem> listPage(ListCdrsRequest request, int page) {
     String orgId = transport.getOrgId();
     ListCdrsResponse body =

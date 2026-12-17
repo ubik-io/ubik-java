@@ -98,6 +98,58 @@ for (CdrItem cdr : client.cdrs().list(request).iterateAll()) {
 }
 ```
 
+### One recording
+
+A recording's state and file ids, without the whole CDR. When it is `PROCESSED`, `getDownloadUrl()` is a link to its mixdown, valid 5 minutes; it is `""` in every other state:
+
+```java
+Recording recording = client.recordings().get(cdrId, recordingSessionId);
+```
+
+### Call quality
+
+The audio quality of a call, for each leg of the organization's phones, is kept 15 days:
+
+```java
+Quality quality = client.cdrs().getQuality(cdrId);
+if (quality.getState() == QualityState.AVAILABLE) {
+  for (QualityLeg leg : quality.getLegs()) {
+    Double lossPercent = leg.getLossPercent(); // null when it wasn't measured; 0 is a measurement
+    // Its graph, page by page (from 0 to leg.getPageCount() - 1), in slices of 1000 ms:
+    QualityPage page = client.cdrs().getQualityPage(cdrId, leg.getLegId(), 0, 1000);
+    for (QualityBucket bucket : page.getBuckets()) {
+      Double networkMilli = bucket.getNetworkMilli(); // null when the slice couldn't measure it
+    }
+  }
+}
+```
+
+A call older than 15 days comes back with the state `EXPIRED`, and one without quality data with `NONE`: both are answers, not errors. `getQualityPage` on such a call is a `NotFoundException`. When the quality data can't be read, both throw a `UBIKException` with the status 502: try again later. Without a page the API gives page 0, and without a slice size (or with 0) slices of 250 ms; a size is from 100 to 60000.
+
+### Call totals
+
+The totals of the calls with outside numbers, per half-hour (UTC), over a period of at most 366 days. Add the half-hours up in your own time zone.
+
+```java
+// Incoming calls: how each one ended, the waits, the holds, the callbacks of missed calls.
+TotalsResponse incoming = client.cdrs().getTotals(
+    TotalsRequest.newBuilder(periodStartMilli, periodEndMilli).build());
+for (TotalRow row : incoming.getTotalList()) {
+  long halfHour = row.getStartTimestampMilli();
+  int answered = row.getAnsweredCount();
+  List<Integer> byWait = row.getWaitCountList(); // one count per band of incoming.getWaitBandListMilli()
+}
+
+// Outgoing calls, here those one user placed: also added up per user and per phone.
+OutboundTotalsResponse outgoing = client.cdrs().getOutboundTotals(
+    OutboundTotalsRequest.newBuilder(periodStartMilli, periodEndMilli)
+        .setResourceType(OutboundTotalsResourceType.USER)
+        .setResourceId(userId)
+        .build());
+```
+
+The period's end is excluded. With a resource type (incoming: `PHONE_NUMBER`, `EXTENSION` or `USER`; outgoing: `USER` or `PHONE`), set its id too: `build()` refuses one without the other, as the API does. Internal calls are never counted, nor emergency calls in the outgoing totals.
+
 ### Receive webhooks
 
 Check each request with your webhook's signing secret, then read its event. Pass the body exactly as received:
