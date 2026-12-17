@@ -56,6 +56,12 @@ public final class PublicOpenAPI {
   /** The CDR file: UBIK API call history. */
   static final PublicOpenAPI CDR = new PublicOpenAPI("/openapi/call-history.yaml");
 
+  /** The files API. */
+  static final PublicOpenAPI FILES = new PublicOpenAPI("/openapi/files.yaml");
+
+  /** The audio files API. */
+  static final PublicOpenAPI AUDIO = new PublicOpenAPI("/openapi/audio-files.yaml");
+
   private final OpenApiInteractionValidator validator;
   private final OpenAPI openAPI;
 
@@ -72,7 +78,21 @@ public final class PublicOpenAPI {
 
   /** Fails when the request doesn't follow the file. query is raw, or null. */
   void assertValidRequest(String method, String path, String query, String contentType, String body) {
+    assertValidRequest(method, path, query, contentType, body, java.util.Collections.emptyMap());
+  }
+
+  /** Checks a request against the file, its headers too. */
+  void assertValidRequest(
+      String method,
+      String path,
+      String query,
+      String contentType,
+      String body,
+      java.util.Map<String, String> headers) {
     SimpleRequest.Builder builder = new SimpleRequest.Builder(method, path);
+    for (java.util.Map.Entry<String, String> header : headers.entrySet()) {
+      builder.withHeader(header.getKey(), header.getValue());
+    }
     if (contentType != null) {
       builder.withContentType(contentType);
     }
