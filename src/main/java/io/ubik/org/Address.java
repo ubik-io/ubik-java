@@ -19,7 +19,7 @@ import com.google.gson.annotations.SerializedName;
 import java.util.Objects;
 
 /**
- * An address: an organization's billing address, or a phone number's
+ * An address: an organization's billing address, a phone's 9-1-1 address, or a phone number's
  * emergency address. Build one with {@link #newBuilder()}.
  */
 public final class Address {
