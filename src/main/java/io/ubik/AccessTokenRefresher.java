@@ -104,7 +104,7 @@ final class AccessTokenRefresher {
       text = answer.readText();
     } catch (IOException e) {
       throw new ConnectionException(
-          "Getting an access token failed: " + e.getMessage(), requestId, e);
+          "Getting an access token failed: " + Http.describe(e), requestId, e);
     } catch (InterruptedException e) {
       Thread.currentThread().interrupt();
       throw new UBIKException("Getting an access token was interrupted", 0, requestId, e);

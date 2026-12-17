@@ -92,11 +92,46 @@ class HttpTest {
     assertEquals(1, client.cancelled);
   }
 
+  @Test
+  void aCompleteAnswerOfTheLengthAnnouncedIsRead() throws Exception {
+    PlayedClient client = new PlayedClient(true, "abcd");
+    client.contentLength = "4";
+    try (Http.Answer answer = Http.send(client, REQUEST, Duration.ofSeconds(5))) {
+      assertEquals("abcd", answer.readText());
+    }
+  }
+
+  /** Over HTTP/2, a server can end the stream early without an error. */
+  @Test
+  void anAnswerShorterThanAnnouncedIsCut() throws Exception {
+    PlayedClient client = new PlayedClient(true, "abcd");
+    client.contentLength = "100";
+    try (Http.Answer answer = Http.send(client, REQUEST, Duration.ofSeconds(5))) {
+      IOException e = assertThrows(IOException.class, answer::readText);
+      assertEquals("the answer was cut: 4 bytes of 100", e.getMessage());
+    }
+  }
+
+  /** On Java 11, the answer still comes after an interrupt, and must free its connection. */
+  @Test
+  void anAnswerThatComesAfterAnInterruptIsCancelled() {
+    PlayedClient client = new PlayedClient(true, "a", "b");
+    client.interrupted = true;
+    assertThrows(
+        InterruptedException.class, () -> Http.send(client, REQUEST, Duration.ofSeconds(5)));
+    assertEquals(0, client.cancelled);
+    client.lateAnswer.run();
+    assertEquals(1, client.cancelled);
+  }
+
   /** Gives these pieces as they are asked for, then the end, or nothing more. */
   private static final class PlayedClient extends HttpClient {
     private final boolean ends;
     private final String[] pieces;
     private int cancelled;
+    private String contentLength;
+    private boolean interrupted;
+    private Runnable lateAnswer;
 
     PlayedClient(boolean ends, String... pieces) {
       this.ends = ends;
@@ -104,7 +139,16 @@ class HttpTest {
     }
 
     @Override
-    public <T> HttpResponse<T> send(HttpRequest request, HttpResponse.BodyHandler<T> handler) {
+    public <T> HttpResponse<T> send(HttpRequest request, HttpResponse.BodyHandler<T> handler)
+        throws InterruptedException {
+      if (interrupted) {
+        lateAnswer = () -> play(request, handler);
+        throw new InterruptedException();
+      }
+      return play(request, handler);
+    }
+
+    private <T> HttpResponse<T> play(HttpRequest request, HttpResponse.BodyHandler<T> handler) {
       HttpResponse.BodySubscriber<T> body = handler.apply(null);
       body.onSubscribe(
           new Flow.Subscription() {
@@ -149,7 +193,9 @@ class HttpTest {
 
         @Override
         public HttpHeaders headers() {
-          return HttpHeaders.of(Map.of(), (a, b) -> true);
+          return HttpHeaders.of(
+              contentLength == null ? Map.of() : Map.of("Content-Length", List.of(contentLength)),
+              (a, b) -> true);
         }
 
         @Override

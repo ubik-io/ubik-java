@@ -33,6 +33,8 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.InetAddress;
+import java.net.InetSocketAddress;
+import java.net.ProxySelector;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.net.http.HttpClient;
@@ -77,9 +79,8 @@ class TransportTest {
     server.close();
   }
 
-  private Transport newTransport(String host, Duration timeout) {
-    TokenSource tokens =
-        new TokenSource() {
+  private TokenSource tokens() {
+    return new TokenSource() {
           @Override
           public String getAccessToken(String scope) {
             return "token-" + invalidated.size();
@@ -90,8 +91,11 @@ class TransportTest {
             invalidated.add(scope);
           }
         };
+  }
+
+  private Transport newTransport(String host, Duration timeout) {
     return new Transport(
-        HttpClient.newHttpClient(), host, TestKeys.ORG_ID, tokens, "ubik-java/test", timeout);
+        HttpClient.newHttpClient(), host, TestKeys.ORG_ID, tokens(), "ubik-java/test", timeout);
   }
 
   @Test
@@ -267,11 +271,33 @@ class TransportTest {
         assertThrows(ConnectionException.class, () -> gone.send(ApiRequest.of("GET", "/a", SCOPE)));
     assertEquals(0, call.getStatusCode());
     assertFalse(call.getRequestId().isEmpty());
+    assertFalse(call.getMessage().contains("null"), call.getMessage());
     ConnectionException download =
         assertThrows(
             ConnectionException.class,
             () -> gone.download("http://127.0.0.1:" + port + "/f", new ByteArrayOutputStream()));
     assertEquals("", download.getRequestId());
+  }
+
+  @Test
+  void aProxyThatAsksForALoginIsARefusal() throws Exception {
+    try (RawServer proxy =
+        new RawServer(
+            "HTTP/1.1 407 Proxy Authentication Required\r\nProxy-Authenticate: Basic realm=\"x\"\r\n"
+                + "Content-Length: 0\r\n\r\n")) {
+      HttpClient client =
+          HttpClient.newBuilder()
+              .proxy(ProxySelector.of(new InetSocketAddress("127.0.0.1", proxy.port())))
+              .build();
+      Transport transport =
+          new Transport(
+              client, "https://ubik.example", TestKeys.ORG_ID, tokens(), "x", Duration.ofSeconds(20));
+      UBIKException e =
+          assertThrows(
+              UBIKException.class,
+              () -> transport.send(ApiRequest.of("GET", "/a", SCOPE)).check());
+      assertEquals(407, e.getStatusCode());
+    }
   }
 
   @Test
@@ -451,6 +477,10 @@ class TransportTest {
               });
       thread.setDaemon(true);
       thread.start();
+    }
+
+    int port() {
+      return socket.getLocalPort();
     }
 
     String host() {

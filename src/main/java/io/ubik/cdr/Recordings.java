@@ -76,7 +76,7 @@ public final class Recordings {
    * @throws RecordingNotReadyException when the file isn't ready yet: try again later
    * @throws RecordingUnavailableException when the file will never exist: don't retry
    * @throws io.ubik.NotFoundException when the CDR or the file doesn't exist
-   * @throws IOException when the file can't be written
+   * @throws IOException when the file can't be created or closed
    */
   public void downloadMixdownFile(String cdrId, String fileId, Path path) throws IOException {
     downloadTo(getMixdownFileLink(cdrId, fileId), path);
@@ -101,7 +101,7 @@ public final class Recordings {
    * @throws RecordingNotReadyException when the file isn't ready yet: try again later
    * @throws RecordingUnavailableException when the file will never exist: don't retry
    * @throws io.ubik.NotFoundException when the CDR or the file doesn't exist
-   * @throws IOException when the file can't be written
+   * @throws IOException when the file can't be created or closed
    */
   public void downloadChannelFile(String cdrId, String fileId, Path path) throws IOException {
     downloadTo(getChannelFileLink(cdrId, fileId), path);

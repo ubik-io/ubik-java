@@ -37,8 +37,9 @@ import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 
 /**
- * Sends requests with a timeout that covers the whole answer: the JDK's own
- * stops once the headers are in, so a body that stalls would block forever.
+ * Sends requests with a timeout that covers the whole answer: on Java 11 to
+ * 25, the JDK's own stops once the headers are in, so a body that stalls would
+ * block forever.
  * Internal: not part of this library's API.
  */
 public final class Http {
@@ -54,25 +55,55 @@ public final class Http {
   public static Answer send(HttpClient client, HttpRequest.Builder request, Duration timeout)
       throws IOException, InterruptedException {
     long start = System.nanoTime();
-    HttpResponse<Body> response =
-        client.send(request.timeout(timeout).build(), info -> new Body());
+    Bodies bodies = new Bodies();
+    HttpResponse<Body> response;
+    try {
+      response = client.send(request.timeout(timeout).build(), bodies);
+    } catch (IOException | InterruptedException | RuntimeException e) {
+      bodies.close();
+      throw e;
+    }
+    // The JDK gives no body when a proxy refuses the connection with a 407.
+    Body body = response.body() == null ? Body.empty() : response.body();
     return new Answer(
         response.statusCode(),
-        response.body(),
+        body,
+        contentLength(response),
         timeout,
         timeout.toNanos() - (System.nanoTime() - start));
+  }
+
+  /** What went wrong, for a message: some of the JDK's exceptions have no text. */
+  public static String describe(Throwable e) {
+    return e.getMessage() == null ? e.toString() : e.getMessage();
+  }
+
+  /** The length a success announces, or -1. */
+  private static long contentLength(HttpResponse<?> response) {
+    if (response.statusCode() != 200) {
+      return -1;
+    }
+    try {
+      return response.headers().firstValueAsLong("Content-Length").orElse(-1);
+    } catch (NumberFormatException e) {
+      return -1;
+    }
   }
 
   /** An answer whose body is read as it comes, by one thread. Close it. */
   public static final class Answer implements AutoCloseable {
     private final int statusCode;
     private final Body body;
+    private final long contentLength;
     private final Duration timeout;
     private long nanosLeft;
+    private long received;
 
-    private Answer(int statusCode, Body body, Duration timeout, long nanosLeft) {
+    private Answer(
+        int statusCode, Body body, long contentLength, Duration timeout, long nanosLeft) {
       this.statusCode = statusCode;
       this.body = body;
+      this.contentLength = contentLength;
       this.timeout = timeout;
       this.nanosLeft = nanosLeft;
     }
@@ -94,12 +125,18 @@ public final class Http {
       nanosLeft -= System.nanoTime() - start;
       if (buffer == null) {
         if (body.ended) {
+          // Over HTTP/2, the JDK doesn't check this itself.
+          if (received < contentLength) {
+            throw new IOException(
+                "the answer was cut: " + received + " bytes of " + contentLength);
+          }
           return null;
         }
         throw new HttpTimeoutException("no complete answer within " + timeout.toMillis() + " ms");
       }
       byte[] bytes = new byte[buffer.remaining()];
       buffer.get(bytes);
+      received += bytes.length;
       return bytes;
     }
 
@@ -119,6 +156,32 @@ public final class Http {
     }
   }
 
+  /**
+   * Makes the body of each answer. Closed when the call fails: on Java 11, an
+   * answer can still come after the calling thread was interrupted, and nobody
+   * would read it or free its connection.
+   */
+  private static final class Bodies implements HttpResponse.BodyHandler<Body> {
+    private Body last;
+    private boolean closed;
+
+    @Override
+    public synchronized Body apply(HttpResponse.ResponseInfo info) {
+      last = new Body();
+      if (closed) {
+        last.close();
+      }
+      return last;
+    }
+
+    synchronized void close() {
+      closed = true;
+      if (last != null) {
+        last.close();
+      }
+    }
+  }
+
   /** Hands the body to the thread that reads it, one piece at a time. */
   private static final class Body implements BodySubscriber<Body> {
     private static final Object END = new Object();
@@ -132,6 +195,12 @@ public final class Http {
 
     /** Set by the reading thread once it has the whole body. */
     private boolean ended;
+
+    static Body empty() {
+      Body body = new Body();
+      body.ended = true;
+      return body;
+    }
 
     /** The next buffer; null at the end of the body, or when the time is over. */
     ByteBuffer next(long nanos) throws IOException, InterruptedException {
@@ -150,7 +219,7 @@ public final class Http {
         }
         if (piece instanceof Throwable) {
           Throwable cause = (Throwable) piece;
-          throw new IOException(cause.getMessage(), cause);
+          throw new IOException(describe(cause), cause);
         }
         @SuppressWarnings("unchecked")
         List<ByteBuffer> list = (List<ByteBuffer>) piece;

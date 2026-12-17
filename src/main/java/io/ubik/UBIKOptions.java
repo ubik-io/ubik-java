@@ -129,7 +129,7 @@ public final class UBIKOptions {
     /**
      * How long each API call may take, from sending it to reading its whole
      * answer. Default: 60 seconds. Getting an access token has its own 30
-     * seconds, and a file upload or download 10 minutes.
+     * seconds, and a file download 10 minutes.
      *
      * @throws IllegalArgumentException when it isn't between 1 millisecond and 1 day
      */

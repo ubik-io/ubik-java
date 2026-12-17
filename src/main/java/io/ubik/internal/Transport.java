@@ -106,7 +106,7 @@ public final class Transport {
       }
       copy(answer, out, "");
     } catch (IOException e) {
-      throw new ConnectionException("Downloading the file failed: " + e.getMessage(), "", e);
+      throw new ConnectionException("Downloading the file failed: " + Http.describe(e), "", e);
     } catch (InterruptedException e) {
       Thread.currentThread().interrupt();
       throw new UBIKException("Downloading the file was interrupted", 0, e);
@@ -163,13 +163,13 @@ public final class Transport {
       try {
         out.write(bytes);
       } catch (IOException e) {
-        throw new UBIKException("Writing the file failed: " + e.getMessage(), 0, requestId, e);
+        throw new UBIKException("Writing the file failed: " + Http.describe(e), 0, requestId, e);
       }
     }
   }
 
   private static ConnectionException failed(IOException e, String requestId) {
-    return new ConnectionException("The request failed: " + e.getMessage(), requestId, e);
+    return new ConnectionException("The request failed: " + Http.describe(e), requestId, e);
   }
 
   private static UBIKException interrupted(InterruptedException e, String requestId) {
