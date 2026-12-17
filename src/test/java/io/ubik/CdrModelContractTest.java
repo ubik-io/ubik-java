@@ -21,6 +21,23 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import com.google.gson.annotations.SerializedName;
 import io.swagger.v3.oas.models.media.Schema;
 import io.ubik.cdr.AnsweredBy;
+import io.ubik.cdr.LegTarget;
+import io.ubik.cdr.OutboundResourceRef;
+import io.ubik.cdr.OutboundResourceRow;
+import io.ubik.cdr.OutboundResourceType;
+import io.ubik.cdr.OutboundTotalRow;
+import io.ubik.cdr.OutboundTotalsResourceType;
+import io.ubik.cdr.OutboundTotalsResponse;
+import io.ubik.cdr.Quality;
+import io.ubik.cdr.QualityBucket;
+import io.ubik.cdr.QualityLeg;
+import io.ubik.cdr.QualityLegSide;
+import io.ubik.cdr.QualityPage;
+import io.ubik.cdr.QualityState;
+import io.ubik.cdr.Recording;
+import io.ubik.cdr.TotalRow;
+import io.ubik.cdr.TotalsResourceType;
+import io.ubik.cdr.TotalsResponse;
 import io.ubik.cdr.CallerId;
 import io.ubik.cdr.CdrDetail;
 import io.ubik.cdr.CdrItem;
@@ -110,6 +127,18 @@ class CdrModelContractTest {
     MODELS.put("SnapshotBusinessHours", SnapshotBusinessHours.class);
     MODELS.put("SnapshotPhoneNumberRoute", SnapshotPhoneNumberRoute.class);
     MODELS.put("SnapshotExtensionCalls", SnapshotExtensionCalls.class);
+    MODELS.put("Quality", Quality.class);
+    MODELS.put("QualityLeg", QualityLeg.class);
+    MODELS.put("LegTarget", LegTarget.class);
+    MODELS.put("QualityPage", QualityPage.class);
+    MODELS.put("QualityBucket", QualityBucket.class);
+    MODELS.put("Recording", Recording.class);
+    MODELS.put("TotalsResponse", TotalsResponse.class);
+    MODELS.put("TotalRow", TotalRow.class);
+    MODELS.put("OutboundTotalsResponse", OutboundTotalsResponse.class);
+    MODELS.put("OutboundTotalRow", OutboundTotalRow.class);
+    MODELS.put("OutboundResourceRow", OutboundResourceRow.class);
+    MODELS.put("OutboundResourceRef", OutboundResourceRef.class);
   }
 
   @Test
@@ -141,6 +170,16 @@ class CdrModelContractTest {
     assertEnum(ResourceType.class, enumOf(schemas, "ResourceRef", "resource_type"));
     assertEnum(RecordingState.class, enumOf(schemas, "RecordingItem", "state"));
     assertEnum(Side.class, enumOf(schemas, "RecordingChannel", "side"));
+    assertEnum(RecordingState.class, enumOf(schemas, "Recording", "state"));
+    assertEnum(QualityState.class, enumOf(schemas, "Quality", "state"));
+    assertEnum(QualityLegSide.class, enumOf(schemas, "QualityLeg", "side"));
+    assertEnum(OutboundResourceType.class, enumOf(schemas, "OutboundResourceRef", "resource_type"));
+    // A request's resource_type also accepts "", the same as leaving it out: the library leaves
+    // it out.
+    assertEnum(TotalsResourceType.class, withoutEmpty(enumOf(schemas, "TotalsRequest", "resource_type")));
+    assertEnum(
+        OutboundTotalsResourceType.class,
+        withoutEmpty(enumOf(schemas, "OutboundTotalsRequest", "resource_type")));
 
     // Disposition lists its values in its description: "- VALUE: meaning."
     List<String> dispositions = new ArrayList<>();
@@ -151,6 +190,11 @@ class CdrModelContractTest {
     }
     assertEquals(13, dispositions.size());
     assertEnum(Disposition.class, dispositions);
+  }
+
+  private static List<String> withoutEmpty(List<String> values) {
+    assertEquals(true, values.remove(""), "the schema accepts an empty value");
+    return values;
   }
 
   private static List<String> enumOf(Map<String, Schema> schemas, String schema, String property) {

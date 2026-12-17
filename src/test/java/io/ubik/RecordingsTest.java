@@ -24,8 +24,11 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import io.ubik.internal.Json;
+import io.ubik.cdr.Recording;
 import io.ubik.cdr.RecordingDownload;
 import io.ubik.cdr.RecordingNotReadyException;
+import io.ubik.cdr.RecordingState;
 import io.ubik.cdr.RecordingUnavailableException;
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
@@ -70,6 +73,68 @@ class RecordingsTest {
   @AfterEach
   void tearDown() {
     server.close();
+  }
+
+  @Test
+  void getFollowsTheContractAndKeepsEveryValue() {
+    String template = "/api/v1/cdr/{id}/recording/{recording_session_id}";
+    String example = PublicOpenAPI.CDR.getResponseExample(template, "200", "application/json", null);
+    server.route("/api/v1/cdr/cdr-1/recording/rec-1", 200, "application/json", example);
+
+    Recording recording = client.recordings().get("cdr-1", "rec-1");
+
+    StubServer.Request request = server.requests("/api/v1/cdr/cdr-1/recording/rec-1").get(0);
+    PublicOpenAPI.CDR.assertValidRequest("GET", request.path, request.query, null, null);
+    assertEquals("org_id=" + TestKeys.ORG_ID, request.query);
+    assertEquals(
+        "login:" + TestKeys.ORG_ID + ":rw cdr:" + TestKeys.ORG_ID + ":r",
+        CdrsTest.form(server.requests(CdrsTest.TOKEN_PATH).get(0).body, "scope"));
+    CdrsTest.assertContains(
+        JsonParser.parseString(example), Json.GSON.toJsonTree(recording), "$");
+    assertEquals(RecordingState.PROCESSED, recording.getState());
+    assertFalse(recording.getDownloadUrl().isEmpty());
+  }
+
+  @Test
+  void anExpiredRecordingKeepsItsFileIdsWithoutALink() {
+    String template = "/api/v1/cdr/{id}/recording/{recording_session_id}";
+    JsonObject example =
+        JsonParser.parseString(
+                PublicOpenAPI.CDR.getResponseExample(template, "200", "application/json", null))
+            .getAsJsonObject();
+    example.addProperty("state", "EXPIRED");
+    example.addProperty("download_url", "");
+    server.route("/api/v1/cdr/cdr-1/recording/rec-1", 200, "application/json", example.toString());
+
+    Recording recording = client.recordings().get("cdr-1", "rec-1");
+
+    assertEquals(RecordingState.EXPIRED, recording.getState());
+    assertEquals("", recording.getDownloadUrl());
+    assertFalse(recording.getMixdownFileId().isEmpty());
+    assertFalse(recording.getChannelList().isEmpty());
+  }
+
+  @Test
+  void eachPublishedGet404IsANotFoundException() {
+    String template = "/api/v1/cdr/{id}/recording/{recording_session_id}";
+    for (String name : new String[] {"cdr_not_found", "recording_not_found"}) {
+      String body = PublicOpenAPI.CDR.getResponseExample(template, "404", "text/plain", name);
+      // One path per answer: the stub server repeats a path's last answer.
+      server.route("/api/v1/cdr/cdr-1/recording/" + name, 404, "text/plain", body);
+      NotFoundException e =
+          assertThrows(NotFoundException.class, () -> client.recordings().get("cdr-1", name));
+      assertEquals("HTTP 404: " + body, e.getMessage());
+    }
+  }
+
+  @Test
+  void getRefusesAnIdThatWouldChangeThePath() {
+    for (String id : new String[] {"", ".", ".."}) {
+      assertThrows(IllegalArgumentException.class, () -> client.recordings().get(id, "rec-1"));
+      assertThrows(IllegalArgumentException.class, () -> client.recordings().get("cdr-1", id));
+    }
+    assertThrows(NullPointerException.class, () -> client.recordings().get("cdr-1", null));
+    assertEquals(0, server.requests().size());
   }
 
   /** The published link example, pointed at the test server's storage path. */

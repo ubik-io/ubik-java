@@ -46,6 +46,29 @@ public final class Recordings {
   }
 
   /**
+   * One recording, with its current state, without the whole CDR. When it is
+   * PROCESSED, {@link Recording#getDownloadUrl()} is a link to its mixdown,
+   * valid 5 minutes.
+   *
+   * @param cdrId the CDR's id
+   * @param recordingSessionId a {@link RecordingItem#getRecordingSessionId()} of that CDR
+   * @throws io.ubik.NotFoundException when the CDR or the recording doesn't exist
+   * @throws UBIKException for any other refusal or a network error
+   */
+  public Recording get(String cdrId, String recordingSessionId) {
+    String orgId = transport.getOrgId();
+    String path =
+        "/api/v1/cdr/"
+            + ApiRequest.segment(cdrId, "cdrId")
+            + "/recording/"
+            + ApiRequest.segment(recordingSessionId, "recordingSessionId");
+    return transport
+        .send(ApiRequest.of("GET", path, Cdrs.scope(orgId)).query("org_id", orgId))
+        .check()
+        .parse(Recording.class);
+  }
+
+  /**
    * A link to the recording's mixdown, valid 5 minutes. Ask for a new one
    * each time.
    *
