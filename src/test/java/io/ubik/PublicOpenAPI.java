@@ -41,6 +41,9 @@ public final class PublicOpenAPI {
   /** The webhook file: UBIK webhooks. */
   public static final PublicOpenAPI WEBHOOK = new PublicOpenAPI("/openapi/webhooks.yaml");
 
+  /** The organization file: UBIK API organization. */
+  static final PublicOpenAPI ORG = new PublicOpenAPI("/openapi/organization.yaml");
+
   /** The CDR file: UBIK API call history. */
   static final PublicOpenAPI CDR = new PublicOpenAPI("/openapi/call-history.yaml");
 

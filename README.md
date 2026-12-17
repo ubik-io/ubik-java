@@ -150,6 +150,38 @@ OutboundTotalsResponse outgoing = client.cdrs().getOutboundTotals(
 
 The period's end is excluded. With a resource type (incoming: `PHONE_NUMBER`, `EXTENSION` or `USER`; outgoing: `USER` or `PHONE`), set its id too: `build()` refuses one without the other, as the API does. Internal calls are never counted, nor emergency calls in the outgoing totals.
 
+### Organization
+
+```java
+GetOrgResponse org = client.org().get();
+String name = org.getName();
+boolean suspended = org.getSuspended();
+Activation activation = org.getActivation(); // ONBOARDING ... ACTIVE, DELETED
+```
+
+### Users
+
+```java
+// Search, as typed in a search box: the first 100 matches, best first.
+ListUserResponse found = client.users().search("julie");
+
+// Every user, by email ascending, or filtered and sorted.
+for (GetUserResponse user : client.users().list().iterateAll()) {
+  String email = user.getEmail();
+}
+ListUserRequest request = ListUserRequest.newBuilder()
+    .setLastActivityTimestampMilli(Operator.GREATER, sinceMilli)
+    .setSort(UserSortField.LAST_ACTIVITY_TIMESTAMP_MILLI, false)
+    .build();
+Page<GetUserResponse> active = client.users().list(request);
+
+// One user, by email: its case doesn't matter.
+GetUserResponse julie = client.users().get("julie@example.com");
+List<String> rights = julie.getScopeList();
+```
+
+Every API key can read the organization and its users: no right to give. In a list filter, give emails in lowercase: the API compares them exactly. Several values in one filter are alternatives, so `NOT_EQUAL` with several values matches every user.
+
 ### Receive webhooks
 
 Check each request with your webhook's signing secret, then read its event. Pass the body exactly as received:
