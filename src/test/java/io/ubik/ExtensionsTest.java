@@ -253,6 +253,22 @@ class ExtensionsTest {
   }
 
   @Test
+  void aListBuilderUsedAfterBuildDoesntChangeTheRequestBuilt() {
+    server.route(LIST, 200, "text/plain", "{\"data\":[],\"total\":0}");
+    ListExtensionRequest.Builder builder = ListExtensionRequest.newBuilder().setNumber(Operator.EQUAL, 200);
+    ListExtensionRequest first = builder.build();
+    builder.setId(Operator.EQUAL, "ext-1").setSort(ExtensionSortField.ID, false).setNbPerPage(5);
+    client.extensions().list(first);
+    JsonObject query =
+        JsonParser.parseString(server.requests(LIST).get(0).body).getAsJsonObject().getAsJsonObject("list_query");
+    assertEquals(
+        JsonParser.parseString("[{\"field_name\":\"number\",\"operator\":\"=\",\"values\":[\"200\"]}]"),
+        query.getAsJsonObject("filter").get("operation_list"));
+    assertEquals(JsonParser.parseString("{\"field_name\":\"number\",\"is_ascending\":true}"), query.get("sort"));
+    assertEquals(100, query.getAsJsonObject("limit").get("nb_per_page").getAsInt());
+  }
+
+  @Test
   void aRefusedListKeepsItsStatus() {
     server.route(LIST, 400, "text/plain", "invalid field_name");
     UBIKException e = assertThrows(UBIKException.class, () -> client.extensions().list());
@@ -287,6 +303,14 @@ class ExtensionsTest {
     transfer.add("destination_cellphone", JsonNull.INSTANCE);
     transfer.add("destination_ivr", JsonNull.INSTANCE);
     example.getAsJsonObject("holidays").add("holiday_list", JsonNull.INSTANCE);
+    example.getAsJsonObject("voicemail_settings").getAsJsonObject("notification")
+        .getAsJsonArray("phone_list").get(0).getAsJsonObject().add("registration_list", JsonNull.INSTANCE);
+    example.getAsJsonObject("general_settings").getAsJsonArray("owner_list").get(0).getAsJsonObject()
+        .add("scope_list", JsonNull.INSTANCE);
+    server.route("/api/v1/extension/nulls", 200, "text/plain", example.toString());
+    GetExtensionResponse inner = client.extensions().get("nulls");
+    assertEquals(List.of(), inner.getVoicemailSettings().getNotification().getPhoneList().get(0).getRegistrationList());
+    assertEquals(List.of(), inner.getGeneralSettings().getOwnerList().get(0).getScopeList());
     example.getAsJsonObject("general_settings").add("owner_list", JsonNull.INSTANCE);
     JsonObject notification = example.getAsJsonObject("voicemail_settings").getAsJsonObject("notification");
     notification.add("email_list", JsonNull.INSTANCE);
@@ -309,8 +333,20 @@ class ExtensionsTest {
   void aMissingExtensionIsANotFoundException() {
     server.route(E1, 404, "text/plain", "");
     assertThrows(NotFoundException.class, () -> client.extensions().get("ext-1"));
-    assertThrows(IllegalArgumentException.class, () -> client.extensions().get(""));
-    assertThrows(NotFoundException.class, () -> client.extensions().get("ext-1"));
+  }
+
+  @Test
+  void anIdThatIsNotOnePathSegmentIsRefusedBeforeSending() {
+    UpdateExtensionRequest change = UpdateExtensionRequest.newBuilder().setDescription("Sales").build();
+    for (String id : new String[] {"", ".", ".."}) {
+      assertThrows(IllegalArgumentException.class, () -> client.extensions().get(id), id);
+      assertThrows(IllegalArgumentException.class, () -> client.extensions().update(id, change), id);
+      assertThrows(IllegalArgumentException.class, () -> client.extensions().remove(id), id);
+    }
+    assertThrows(NullPointerException.class, () -> client.extensions().get(null));
+    assertThrows(NullPointerException.class, () -> client.extensions().update(null, change));
+    assertThrows(NullPointerException.class, () -> client.extensions().remove(null));
+    assertEquals(0, server.requests().size());
   }
 
   @Test

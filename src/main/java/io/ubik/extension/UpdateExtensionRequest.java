@@ -145,32 +145,32 @@ public final class UpdateExtensionRequest {
       return this;
     }
 
-    /** The unavailable greeting: a converted audio file of your organization. "" removes it, as {@link #removeVoicemailUnavailableFile()} does. */
+    /** The unavailable greeting: a converted audio file of your organization. "" removes it, as {@link #removeVoicemailUnavailableFile()} does. A file replaced or removed is deleted. */
     public Builder setVoicemailUnavailableFileId(String fileId) {
       return audioFile("unavailable_file_id", fileId);
     }
 
-    /** Removes the unavailable greeting. */
+    /** Removes the unavailable greeting. Its audio file is deleted. */
     public Builder removeVoicemailUnavailableFile() {
       return setVoicemailUnavailableFileId("");
     }
 
-    /** The temporary greeting: a converted audio file of your organization. "" removes it, as {@link #removeVoicemailTemporaryFile()} does. */
+    /** The temporary greeting: a converted audio file of your organization. "" removes it, as {@link #removeVoicemailTemporaryFile()} does. A file replaced or removed is deleted. */
     public Builder setVoicemailTemporaryFileId(String fileId) {
       return audioFile("temporary_file_id", fileId);
     }
 
-    /** Removes the temporary greeting. */
+    /** Removes the temporary greeting. Its audio file is deleted. */
     public Builder removeVoicemailTemporaryFile() {
       return setVoicemailTemporaryFileId("");
     }
 
-    /** The mailbox's recorded name: a converted audio file of your organization. "" removes it, as {@link #removeVoicemailNameFile()} does. */
+    /** The mailbox's recorded name: a converted audio file of your organization. "" removes it, as {@link #removeVoicemailNameFile()} does. A file replaced or removed is deleted. */
     public Builder setVoicemailNameFileId(String fileId) {
       return audioFile("name_file_id", fileId);
     }
 
-    /** Removes the mailbox's recorded name. */
+    /** Removes the mailbox's recorded name. Its audio file is deleted. */
     public Builder removeVoicemailNameFile() {
       return setVoicemailNameFileId("");
     }
@@ -212,7 +212,8 @@ public final class UpdateExtensionRequest {
     /**
      * The announcement played to every call before the phones ring: a
      * converted audio file of your organization. "" removes it, as
-     * {@link #removeAnnouncement()} does.
+     * {@link #removeAnnouncement()} does. A file replaced or removed is
+     * deleted.
      */
     public Builder setAnnouncementAudioFileId(String audioFileId) {
       group("announcement_settings")
@@ -220,7 +221,7 @@ public final class UpdateExtensionRequest {
       return this;
     }
 
-    /** Removes the announcement. */
+    /** Removes the announcement. Its audio file is deleted. */
     public Builder removeAnnouncement() {
       return setAnnouncementAudioFileId("");
     }

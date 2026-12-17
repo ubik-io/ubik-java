@@ -81,7 +81,7 @@ public final class ExtensionTransferConfig {
     return destination;
   }
 
-  /** How long a CELLPHONE transfer rings, in seconds; 0 for the other types, where the API doesn't read it. */
+  /** How long a CELLPHONE transfer rings, in seconds; 0 for the other types: the API doesn't check it, and calls don't use it. */
   public long getRingTimeSeconds() {
     return ringTimeSeconds;
   }
