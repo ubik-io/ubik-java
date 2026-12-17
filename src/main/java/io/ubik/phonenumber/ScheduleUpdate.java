@@ -27,9 +27,10 @@ import java.util.Objects;
 
 /**
  * The business hours to change, day by day, for {@link
- * UpdatePhoneNumberRequest.Builder#setBusinessHours}. A day not set stays as
- * it is; a day set with no interval is closed all day. The hours are in the
- * phone number's time zone.
+ * UpdatePhoneNumberRequest.Builder#setBusinessHours} or {@link
+ * io.ubik.extension.UpdateExtensionRequest.Builder#setBusinessHours}. A day
+ * not set stays as it is; a day set with no interval is closed all day. The
+ * hours are in the phone number's or the extension's time zone.
  *
  * <pre>{@code
  * ScheduleUpdate.newBuilder()
@@ -54,7 +55,8 @@ public final class ScheduleUpdate {
     return new Builder();
   }
 
-  JsonObject toJson() {
+  /** The JSON sent. Internal: not part of this library's API. */
+  public JsonObject toJson() {
     JsonObject json = new JsonObject();
     for (Map.Entry<String, List<TimeInterval>> day : days.entrySet()) {
       JsonArray intervals = new JsonArray();

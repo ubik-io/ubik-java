@@ -24,7 +24,7 @@ jobs:
           cache: maven
       - name: Download the published OpenAPI files
         run: |
-          for name in authentication call-history organization phone-numbers phones webhooks; do
+          for name in authentication call-history extensions organization phone-numbers phones webhooks; do
             curl --fail --silent --show-error --location \
               --output "src/test/resources/openapi/$name.yaml" \
               "https://ubik.io/developers/openapi/$name.yaml"
