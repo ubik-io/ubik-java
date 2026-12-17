@@ -49,6 +49,7 @@ public final class PublicOpenAPI {
 
   /** The extension file: UBIK API extensions. */
   static final PublicOpenAPI EXTENSION = new PublicOpenAPI("/openapi/extensions.yaml");
+  static final PublicOpenAPI IVR = new PublicOpenAPI("/openapi/virtual-receptionists.yaml");
 
   /** The phone number file: UBIK API phone numbers. */
   static final PublicOpenAPI PHONE_NUMBER = new PublicOpenAPI("/openapi/phone-numbers.yaml");
