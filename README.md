@@ -359,6 +359,42 @@ client.ivr().remove(ivrId); // with its greeting; can't be undone
 
 Every API key can read the virtual receptionists. Adding, updating and removing need the right "Virtual receptionists: Read / Write". A replaced greeting is deleted. DISABLED is not routed: on a key, the caller hears that the option is invalid; at the end of the greeting, the greeting plays again. A key whose extension or receptionist no longer exists reads as DISABLED. A type or language this library doesn't know yet reads as `UNRECOGNIZED`, and `getTypeValue()` or `getLanguageValue()` gives it.
 
+### Music on hold
+
+```java
+import io.ubik.moh.*;
+
+// Search, or every music on hold by description; the default one is listed too.
+ListMohResponse found = client.moh().search("hold");
+for (GetMohResponse moh : client.moh().list().iterateAll()) {
+  List<OrderedFile> files = moh.getAudioFileList(); // in the order they play
+}
+
+// Add one, then give it its audio files in the order they play: the library numbers them.
+String greetingId = client.audio().upload(content, "Store greeting.mp3").getId();
+String mohId = client.moh().add("Store").getId();
+client.moh().update(mohId, UpdateMohRequest.newBuilder()
+    .setAudioFiles(
+        AudioFileUpdate.custom(greetingId),
+        AudioFileUpdate.system(SystemAudioFileId.JAZZ))
+    .build());
+
+// The list replaces the whole list: rebuild it from what you read to add or take out a file.
+List<AudioFileUpdate> keep = new ArrayList<>();
+for (OrderedFile file : client.moh().get(Moh.DEFAULT_ID).getAudioFileList()) {
+  keep.add(AudioFileUpdate.of(file.getAudioFile()));
+}
+keep.add(AudioFileUpdate.system(SystemAudioFileId.PIANO));
+client.moh().update(Moh.DEFAULT_ID, UpdateMohRequest.newBuilder().setAudioFiles(keep).build());
+
+// Listen to a system music file (a WAV).
+client.moh().downloadSystemAudio(SystemAudioFileId.JAZZ, Paths.get("jazz.wav"));
+
+client.moh().remove(mohId); // can't be undone; its audio files are kept
+```
+
+Every API key can read the music on hold and the system music. Adding, updating and removing need the right "Music on hold: Read / Write". At most 16 audio files, each once. The default music on hold (`Moh.DEFAULT_ID`) can't be renamed or removed; its audio files can change. The phones that used a removed music on hold switch to the default one shortly after. A system music file this library doesn't know yet reads as `UNRECOGNIZED`: `getIdValue()` gives its id, which `AudioFileUpdate.system(String)` and `downloadSystemAudio(String, …)` take.
+
 ### Receive webhooks
 
 Check each request with your webhook's signing secret, then read its event. Pass the body exactly as received:
