@@ -16,8 +16,12 @@
 package io.ubik.org;
 
 import com.google.gson.annotations.SerializedName;
+import java.util.Objects;
 
-/** A billing address. */
+/**
+ * An address: an organization's billing address, or a phone number's
+ * emergency address. Build one with {@link #newBuilder()}.
+ */
 public final class Address {
 
   @SerializedName("line1")
@@ -34,6 +38,71 @@ public final class Address {
   private String countryCode;
 
   private Address() {}
+
+  /** Starts a new address. The API checks it when it gets it. */
+  public static Builder newBuilder() {
+    return new Builder();
+  }
+
+  /** Builds an {@link Address}. Every part is "" until set. */
+  public static final class Builder {
+    private String line1 = "";
+    private String line2 = "";
+    private String city = "";
+    private String zoneCode = "";
+    private String postalCode = "";
+    private String countryCode = "";
+
+    private Builder() {}
+
+    /** The street address. */
+    public Builder setLine1(String line1) {
+      this.line1 = Objects.requireNonNull(line1, "line1");
+      return this;
+    }
+
+    /** The suite or unit; "" (the default) when there is none. */
+    public Builder setLine2(String line2) {
+      this.line2 = Objects.requireNonNull(line2, "line2");
+      return this;
+    }
+
+    /** The city. */
+    public Builder setCity(String city) {
+      this.city = Objects.requireNonNull(city, "city");
+      return this;
+    }
+
+    /** The province or state code (QC). */
+    public Builder setZoneCode(String zoneCode) {
+      this.zoneCode = Objects.requireNonNull(zoneCode, "zoneCode");
+      return this;
+    }
+
+    /** The postal or ZIP code. */
+    public Builder setPostalCode(String postalCode) {
+      this.postalCode = Objects.requireNonNull(postalCode, "postalCode");
+      return this;
+    }
+
+    /** The two-letter country code (CA). */
+    public Builder setCountryCode(String countryCode) {
+      this.countryCode = Objects.requireNonNull(countryCode, "countryCode");
+      return this;
+    }
+
+    /** Builds the address. */
+    public Address build() {
+      Address address = new Address();
+      address.line1 = line1;
+      address.line2 = line2;
+      address.city = city;
+      address.zoneCode = zoneCode;
+      address.postalCode = postalCode;
+      address.countryCode = countryCode;
+      return address;
+    }
+  }
 
   /**
    * The street address.

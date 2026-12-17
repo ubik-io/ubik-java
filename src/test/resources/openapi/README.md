@@ -7,6 +7,7 @@ Copies of the OpenAPI files the developer site publishes (<https://ubik.io/en/de
 | authentication.yaml | UBIK API authentication | <https://ubik.io/developers/openapi/authentication.yaml> |
 | call-history.yaml | UBIK API call history | <https://ubik.io/developers/openapi/call-history.yaml> |
 | organization.yaml | UBIK API organization | <https://ubik.io/developers/openapi/organization.yaml> |
+| phone-numbers.yaml | UBIK API phone numbers | <https://ubik.io/developers/openapi/phone-numbers.yaml> |
 | webhooks.yaml | UBIK webhooks | <https://ubik.io/developers/openapi/webhooks.yaml> |
 
 The API drift workflow runs the tests against the published files every day. When a file changes, copy the new version here and run `./mvnw verify`.

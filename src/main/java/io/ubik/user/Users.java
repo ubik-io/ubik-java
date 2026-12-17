@@ -20,6 +20,7 @@ import io.ubik.Page;
 import io.ubik.UBIKException;
 import io.ubik.internal.ApiRequest;
 import io.ubik.internal.PageImpl;
+import io.ubik.internal.Text;
 import io.ubik.internal.Transport;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
@@ -54,7 +55,7 @@ public final class Users {
    */
   public ListUserResponse search(String q) {
     Objects.requireNonNull(q, "q");
-    if (isBlank(q)) {
+    if (Text.isBlank(q)) {
       throw new IllegalArgumentException("q can't be empty");
     }
     String orgId = transport.getOrgId();
@@ -136,19 +137,5 @@ public final class Users {
           "The API can't read the email \"" + email + "\": its base64 holds a /");
     }
     return encoded;
-  }
-
-  /** Whether text is only spaces, as Go's strings.TrimSpace sees them (the API's trim). */
-  static boolean isBlank(String text) {
-    for (int i = 0; i < text.length(); i++) {
-      char c = text.charAt(i);
-      boolean space =
-          c == '\t' || c == '\n' || c == '\u000B' || c == '\f' || c == '\r' || c == '\u0085'
-              || Character.isSpaceChar(c);
-      if (!space) {
-        return false;
-      }
-    }
-    return true;
   }
 }

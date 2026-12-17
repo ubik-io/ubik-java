@@ -44,6 +44,9 @@ public final class PublicOpenAPI {
   /** The organization file: UBIK API organization. */
   static final PublicOpenAPI ORG = new PublicOpenAPI("/openapi/organization.yaml");
 
+  /** The phone number file: UBIK API phone numbers. */
+  static final PublicOpenAPI PHONE_NUMBER = new PublicOpenAPI("/openapi/phone-numbers.yaml");
+
   /** The CDR file: UBIK API call history. */
   static final PublicOpenAPI CDR = new PublicOpenAPI("/openapi/call-history.yaml");
 
@@ -101,6 +104,37 @@ public final class PublicOpenAPI {
    */
   String getResponseExample(String path, String status, String contentType, String name) {
     return responseExample(openAPI.getPaths().get(path).getGet(), status, contentType, name);
+  }
+
+  /**
+   * The example of any response: JSON, or the text itself for text/plain.
+   *
+   * @param method GET, POST, PATCH, PUT or DELETE
+   * @param name the example's name, or null for the single example
+   */
+  String responseExample(String method, String path, String status, String contentType, String name) {
+    io.swagger.v3.oas.models.PathItem item = openAPI.getPaths().get(path);
+    io.swagger.v3.oas.models.Operation operation;
+    switch (method) {
+      case "GET":
+        operation = item.getGet();
+        break;
+      case "POST":
+        operation = item.getPost();
+        break;
+      case "PATCH":
+        operation = item.getPatch();
+        break;
+      case "PUT":
+        operation = item.getPut();
+        break;
+      case "DELETE":
+        operation = item.getDelete();
+        break;
+      default:
+        throw new IllegalArgumentException(method);
+    }
+    return responseExample(operation, status, contentType, name);
   }
 
   /** The OpenAPI model, for tests that compare the library with the file. */
