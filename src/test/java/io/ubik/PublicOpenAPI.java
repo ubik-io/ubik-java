@@ -51,6 +51,7 @@ public final class PublicOpenAPI {
   static final PublicOpenAPI EXTENSION = new PublicOpenAPI("/openapi/extensions.yaml");
   static final PublicOpenAPI IVR = new PublicOpenAPI("/openapi/virtual-receptionists.yaml");
   static final PublicOpenAPI MOH = new PublicOpenAPI("/openapi/music-on-hold.yaml");
+  static final PublicOpenAPI CONTACTS = new PublicOpenAPI("/openapi/contacts.yaml");
 
   /** The phone number file: UBIK API phone numbers. */
   static final PublicOpenAPI PHONE_NUMBER = new PublicOpenAPI("/openapi/phone-numbers.yaml");

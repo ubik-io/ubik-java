@@ -90,10 +90,16 @@ final class WsServer implements AutoCloseable {
   private static final class Opening {
     final Response refusal; // null: accepted
     final boolean hang;
+    final long delayMillis;
 
     Opening(Response refusal, boolean hang) {
+      this(refusal, hang, 0);
+    }
+
+    Opening(Response refusal, boolean hang, long delayMillis) {
       this.refusal = refusal;
       this.hang = hang;
+      this.delayMillis = delayMillis;
     }
   }
 
@@ -242,6 +248,11 @@ final class WsServer implements AutoCloseable {
     openings.computeIfAbsent(path, k -> new ArrayDeque<>()).add(new Opening(null, true));
   }
 
+  /** The next opening of this path is accepted this late. */
+  synchronized void slowOpening(String path, long millis) {
+    openings.computeIfAbsent(path, k -> new ArrayDeque<>()).add(new Opening(null, false, millis));
+  }
+
   /** The next websocket opened on this path, or null after the timeout. */
   Peer nextPeer(String path, long millis) throws InterruptedException {
     return peersOf(path).poll(millis, TimeUnit.MILLISECONDS);
@@ -343,6 +354,13 @@ final class WsServer implements AutoCloseable {
           if (opening != null && opening.refusal != null) {
             write(out, opening.refusal, true);
             return;
+          }
+          if (opening != null && opening.delayMillis > 0) {
+            try {
+              Thread.sleep(opening.delayMillis);
+            } catch (InterruptedException e) {
+              return;
+            }
           }
           handshake(out, request);
           Peer peer = new Peer(s, request);

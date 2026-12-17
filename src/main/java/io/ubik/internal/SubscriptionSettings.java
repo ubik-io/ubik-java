@@ -41,6 +41,16 @@ public final class SubscriptionSettings {
   public final Duration openingTimeout;
   /** The openings subscribe() tries before it gives up. */
   public final int firstOpeningAttempts;
+  /**
+   * After a RECONNECT_SOON, the old socket shows it missed nothing by a message this long after
+   * the next one opened (a PING comes every 20 s).
+   */
+  public final Duration renewalProofAfter;
+  /**
+   * How far from the announced time the old socket may close. Earlier, an update may have been
+   * missed; later, it is closed here.
+   */
+  public final Duration renewalCloseMargin;
 
   /** The settings every subscription uses. */
   public static final SubscriptionSettings DEFAULT =
@@ -52,7 +62,9 @@ public final class SubscriptionSettings {
           Duration.ofSeconds(10),
           Duration.ofSeconds(60),
           Duration.ofSeconds(30),
-          3);
+          3,
+          Duration.ofSeconds(2),
+          Duration.ofSeconds(2));
 
   private static volatile SubscriptionSettings current = DEFAULT;
 
@@ -65,6 +77,31 @@ public final class SubscriptionSettings {
       Duration silenceLimit,
       Duration openingTimeout,
       int firstOpeningAttempts) {
+    this(
+        initialDelay,
+        backoffFactor,
+        maxDelay,
+        random,
+        healthyAfter,
+        silenceLimit,
+        openingTimeout,
+        firstOpeningAttempts,
+        Duration.ofSeconds(2),
+        Duration.ofSeconds(2));
+  }
+
+  /** The settings, with the RECONNECT_SOON proof delay and close margin. */
+  public SubscriptionSettings(
+      Duration initialDelay,
+      double backoffFactor,
+      Duration maxDelay,
+      DoubleSupplier random,
+      Duration healthyAfter,
+      Duration silenceLimit,
+      Duration openingTimeout,
+      int firstOpeningAttempts,
+      Duration renewalProofAfter,
+      Duration renewalCloseMargin) {
     this.initialDelay = initialDelay;
     this.backoffFactor = backoffFactor;
     this.maxDelay = maxDelay;
@@ -73,6 +110,8 @@ public final class SubscriptionSettings {
     this.silenceLimit = silenceLimit;
     this.openingTimeout = openingTimeout;
     this.firstOpeningAttempts = firstOpeningAttempts;
+    this.renewalProofAfter = renewalProofAfter;
+    this.renewalCloseMargin = renewalCloseMargin;
   }
 
   /** The settings a new subscription takes. */

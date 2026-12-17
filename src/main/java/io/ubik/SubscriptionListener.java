@@ -40,10 +40,10 @@ public interface SubscriptionListener<T> {
   default void onReconnect() {}
 
   /**
-   * When a reconnection is refused for good: the file is gone
-   * ({@link NotFoundException}), already DONE (410), already failed (500), a
-   * token refused twice (401), or any other refusal that trying again can't
-   * fix. The subscription is closed by then. Does nothing by default.
+   * When a reconnection is refused for good: a refusal that trying again can't fix, such as a
+   * token no longer a member of the organization (403), a token refused twice (401), or, for a
+   * file, a file gone ({@link NotFoundException}), already DONE (410) or failed (500). The
+   * subscription is closed by then. Does nothing by default.
    */
   default void onError(UBIKException error) {}
 }

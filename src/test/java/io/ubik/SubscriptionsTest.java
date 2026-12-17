@@ -221,7 +221,6 @@ class SubscriptionsTest {
   void unknownTypesAndBrokenMessagesAreSkipped() throws Exception {
     try (Subscription subscription = subscribe()) {
       WsServer.Peer peer = server.nextPeer(PATH, WAIT);
-      peer.send(WsServer.message("RECONNECT_SOON", "{\"close_in_ms\":1000}"));
       peer.send(WsServer.message("SOMETHING_NEW", update("DONE")));
       peer.send("not json");
       peer.send("[1,2]");

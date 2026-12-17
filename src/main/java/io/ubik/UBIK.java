@@ -19,6 +19,7 @@ package io.ubik;
 import io.ubik.audio.AudioFiles;
 import io.ubik.cdr.Cdrs;
 import io.ubik.cdr.Recordings;
+import io.ubik.contact.Contacts;
 import io.ubik.extension.Extensions;
 import io.ubik.ivr.Ivr;
 import io.ubik.moh.Moh;
@@ -52,6 +53,7 @@ public final class UBIK {
   private final Extensions extensions;
   private final Ivr ivr;
   private final Moh moh;
+  private final Contacts contacts;
   private final FileStorage storage;
   private final AudioFiles audio;
 
@@ -88,6 +90,7 @@ public final class UBIK {
     this.extensions = new Extensions(transport);
     this.ivr = new Ivr(transport);
     this.moh = new Moh(transport);
+    this.contacts = new Contacts(transport);
     this.storage = new FileStorage(transport);
     this.audio = new AudioFiles(transport);
   }
@@ -135,6 +138,11 @@ public final class UBIK {
   /** Your organization's music on hold, and the system music UBIK provides. */
   public Moh moh() {
     return moh;
+  }
+
+  /** Your organization's contacts, which every member sees. */
+  public Contacts contacts() {
+    return contacts;
   }
 
   /** The files of your organization: add, upload, follow, read and remove. */
