@@ -54,7 +54,8 @@ public final class ScheduleUpdate {
     return new Builder();
   }
 
-  JsonObject toJson() {
+  /** The JSON sent. Internal: not part of this library's API. */
+  public JsonObject toJson() {
     JsonObject json = new JsonObject();
     for (Map.Entry<String, List<TimeInterval>> day : days.entrySet()) {
       JsonArray intervals = new JsonArray();

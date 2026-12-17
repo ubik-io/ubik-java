@@ -253,6 +253,44 @@ client.phones().remove(phoneId); // with its SIP password; can't be undone
 
 Every API key can read the phones. Adding, updating and removing need the right "Phones: Read / Write". Giving a phone another user, or removing its user, turns call recording off unless the same update sets it. Turning recording on for a phone without a user, or whose user lacks the call recording add-on, is refused with a 409.
 
+### Extensions
+
+```java
+import io.ubik.extension.*;
+import io.ubik.phonenumber.ScheduleUpdate;
+import io.ubik.phonenumber.TimeInterval;
+
+// Search, or every extension by number.
+ListExtensionResponse found = client.extensions().search("sales");
+for (GetExtensionResponse extension : client.extensions().list().iterateAll()) {
+  long number = extension.getNumber();
+}
+
+// Add an extension (open all week, no phone, its own mailbox), then change only what is set.
+String extensionId = client.extensions()
+    .add(AddExtensionRequest.newBuilder("Sales", "4321", "America/Montreal").setNumber(200).build())
+    .getId();
+client.extensions().update(extensionId, UpdateExtensionRequest.newBuilder()
+    .setIncomingCallsOpen(IncomingCallsUpdate.newBuilder()
+        .setPhoneListConfig(ExtensionPhoneListConfig.of(25, phoneId))
+        .setTransferConfig(ExtensionTransferConfig.cellphone("+15145550123", 30))
+        .build())
+    .setBusinessHours(ScheduleUpdate.newBuilder()
+        .setMonday(TimeInterval.of(9, 0, 17, 0))
+        .build())
+    .setVoicemailNotification(ExtensionVoicemailNotification.newBuilder()
+        .setEmails(VoicemailNotificationEmail.of("sales@example.com", "en", true, false))
+        .build())
+    .setOwnerEmails("julie@example.com")
+    .build());
+
+client.extensions().update(extensionId,
+    UpdateExtensionRequest.newBuilder().removeHolidays().removeAnnouncement().build());
+client.extensions().remove(extensionId); // with its audio files; can't be undone
+```
+
+Every API key can read the extensions. Adding, updating and removing need the right "Extensions: Read / Write". A part set replaces the stored one as a whole: a list is replaced, not merged. Business hours, time intervals and holiday periods are the same classes as for phone numbers.
+
 ### Receive webhooks
 
 Check each request with your webhook's signing secret, then read its event. Pass the body exactly as received:

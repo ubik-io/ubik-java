@@ -18,6 +18,7 @@ package io.ubik;
 
 import io.ubik.cdr.Cdrs;
 import io.ubik.cdr.Recordings;
+import io.ubik.extension.Extensions;
 import io.ubik.internal.TokenSource;
 import io.ubik.internal.Transport;
 import io.ubik.org.Org;
@@ -44,6 +45,7 @@ public final class UBIK {
   private final Users users;
   private final PhoneNumbers phoneNumbers;
   private final Phones phones;
+  private final Extensions extensions;
 
   UBIK(UBIKOptions options) {
     this.options = options;
@@ -75,6 +77,7 @@ public final class UBIK {
     this.users = new Users(transport);
     this.phoneNumbers = new PhoneNumbers(transport);
     this.phones = new Phones(transport);
+    this.extensions = new Extensions(transport);
   }
 
   /** The CDRs of the organization: one record per call. */
@@ -105,6 +108,11 @@ public final class UBIK {
   /** The phones of your organization. */
   public Phones phones() {
     return phones;
+  }
+
+  /** The extensions of your organization. */
+  public Extensions extensions() {
+    return extensions;
   }
 
   /** The options this client was created with. */

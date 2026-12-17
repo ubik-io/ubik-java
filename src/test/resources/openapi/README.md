@@ -6,6 +6,7 @@ Copies of the OpenAPI files the developer site publishes (<https://ubik.io/en/de
 |---|---|---|
 | authentication.yaml | UBIK API authentication | <https://ubik.io/developers/openapi/authentication.yaml> |
 | call-history.yaml | UBIK API call history | <https://ubik.io/developers/openapi/call-history.yaml> |
+| extensions.yaml | UBIK API extensions | <https://ubik.io/developers/openapi/extensions.yaml> |
 | organization.yaml | UBIK API organization | <https://ubik.io/developers/openapi/organization.yaml> |
 | phone-numbers.yaml | UBIK API phone numbers | <https://ubik.io/developers/openapi/phone-numbers.yaml> |
 | phones.yaml | UBIK API phones | <https://ubik.io/developers/openapi/phones.yaml> |
