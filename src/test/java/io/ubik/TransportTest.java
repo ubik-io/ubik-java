@@ -163,6 +163,18 @@ class TransportTest {
   }
 
   @Test
+  void manyEmptyAnswersInARowKeepTheConnectionUsable() {
+    // Guards the stub server, which the other tests rely on: on Java 11 an empty answer whose
+    // body stream was also closed ended the exchange twice, and a later call on the same pooled
+    // connection could get no answer ("header parser received no bytes").
+    server.route("/empty", 200, "application/json", "");
+    for (int i = 0; i < 500; i++) {
+      transport.send(ApiRequest.of("DELETE", "/empty", SCOPE)).check();
+    }
+    assertEquals(500, server.requests("/empty").size());
+  }
+
+  @Test
   void eachCallHasItsOwnIdKeptAcrossTheRetry() {
     server.route("/a", 401, "text/plain", "expired");
     UBIKException e =
