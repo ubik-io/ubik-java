@@ -20,8 +20,6 @@ import io.ubik.ApiKeyCredentials;
 import io.ubik.UBIK;
 import io.ubik.UBIKOptions;
 import java.io.IOException;
-import java.io.InputStream;
-import java.nio.file.Files;
 import java.nio.file.Path;
 
 /** Create a client from an API key file. */
@@ -32,10 +30,7 @@ public final class ClientSetup {
   /** @param keyFile the API key file, for example ubik-api-key.json */
   public static UBIK create(Path keyFile) throws IOException {
     // [START client-setup]
-    ApiKeyCredentials credentials;
-    try (InputStream in = Files.newInputStream(keyFile)) {
-      credentials = ApiKeyCredentials.fromStream(in);
-    }
+    ApiKeyCredentials credentials = ApiKeyCredentials.fromFile(keyFile);
 
     UBIK client = UBIKOptions.newBuilder()
         .setOrgId("7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d")

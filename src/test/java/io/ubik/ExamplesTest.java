@@ -27,6 +27,7 @@ import io.ubik.cdr.CdrDetail;
 import io.ubik.cdr.CdrItem;
 import io.ubik.cdr.RecordingChannel;
 import io.ubik.cdr.RecordingItem;
+import io.ubik.cdr.RecordingState;
 import io.ubik.examples.ClientSetup;
 import io.ubik.examples.DownloadRecordings;
 import io.ubik.examples.FirstCall;
@@ -174,7 +175,13 @@ class ExamplesTest {
     assertTrue(!exampleCdr.getRecordingSessionList().isEmpty(), "the example has recordings");
     int mixdowns = 0;
     int channels = 0;
+    int withoutFile = 0;
     for (RecordingItem recording : exampleCdr.getRecordingSessionList()) {
+      if (recording.getState() != RecordingState.PROCESSED) {
+        assertEquals("", recording.getMixdownFileId());
+        withoutFile++;
+        continue;
+      }
       routeLink("mixdown", recording.getMixdownFileId());
       mixdowns++;
       for (RecordingChannel channel : recording.getChannelList()) {
@@ -182,6 +189,7 @@ class ExamplesTest {
         channels++;
       }
     }
+    assertTrue(mixdowns > 0 && withoutFile > 0, "the example has recordings with and without files");
     DownloadRecordings.mixdowns(client, exampleCdr, dir);
     DownloadRecordings.channels(client, exampleCdr, dir);
     assertEquals(mixdowns, countFiles(".mp3"));
@@ -219,10 +227,48 @@ class ExamplesTest {
     server.route("/api/v1/cdr/missing", 404, "text/plain", "cdr not found");
     assertNull(HandleErrors.getOrNull(client, "missing"));
     server.route("/api/v1/cdr/forbidden", 403, "text/plain", "missing scope");
-    assertThrows(PermissionDeniedException.class, () -> HandleErrors.getOrNull(client, "forbidden"));
+    assertNull(HandleErrors.getOrNull(client, "forbidden"));
     server.route("/api/v1/cdr/broken", 500, "text/plain", "");
     assertNull(HandleErrors.getOrNull(client, "broken"));
+    UBIK unreachable =
+        UBIKOptions.newBuilder()
+            .setOrgId(TestKeys.ORG_ID)
+            .setCredentials(TestKeys.credentials())
+            .setHost("http://127.0.0.1:1")
+            .build()
+            .getService();
+    assertNull(HandleErrors.getOrNull(unreachable, "any"));
     assertEquals(exampleCdr.getId(), HandleErrors.getOrNull(client, exampleCdr.getId()).getId());
+  }
+
+  /** The API refuses the token of a key that lacks a right: the call itself is never sent. */
+  @Test
+  void aRightTheKeyLacksIsRefusedAtTheToken() throws Exception {
+    try (StubServer refusing = new StubServer()) {
+      refusing.route(
+          CdrsTest.TOKEN_PATH, 400, "application/json",
+          PublicOpenAPI.AUTH.postResponseExample(CdrsTest.TOKEN_PATH, "400", "scope_not_held"));
+      UBIK lacking = CdrsTest.newClient(refusing);
+      UBIKException e = assertThrows(UBIKException.class, () -> lacking.cdrs().get("any"));
+      assertEquals(UBIKException.class, e.getClass());
+      assertEquals(400, e.getStatusCode());
+      assertTrue(e.getMessage().contains("invalid_scope"), e.getMessage());
+      String printed = captureErr(() -> assertNull(HandleErrors.getOrNull(lacking, "any")));
+      assertTrue(printed.contains("invalid_scope"), printed);
+      assertEquals(refusing.requests(CdrsTest.TOKEN_PATH).size(), refusing.requests().size());
+    }
+  }
+
+  private static String captureErr(Runnable runnable) {
+    PrintStream original = System.err;
+    ByteArrayOutputStream err = new ByteArrayOutputStream();
+    System.setErr(new PrintStream(err, true, StandardCharsets.UTF_8));
+    try {
+      runnable.run();
+    } finally {
+      System.setErr(original);
+    }
+    return err.toString(StandardCharsets.UTF_8);
   }
 
   private void routeLink(String kind, String fileId) {

@@ -175,6 +175,7 @@ class RecordingsTest {
                   }
                 });
         assertEquals(409, e.getStatusCode(), c[0]);
+        assertFalse(e.getRequestId().isEmpty(), c[0]);
         if (c[2].equals("ready")) {
           assertEquals(RecordingNotReadyException.class, e.getClass(), c[0]);
           assertEquals(c[1], ((RecordingNotReadyException) e).getState());

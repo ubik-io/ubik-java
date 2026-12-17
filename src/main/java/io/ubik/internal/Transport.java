@@ -16,42 +16,49 @@
 
 package io.ubik.internal;
 
-import io.ubik.NotFoundException;
-import io.ubik.PermissionDeniedException;
+import io.ubik.ConnectionException;
 import io.ubik.UBIKException;
 import java.io.IOException;
-import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.URI;
-import java.net.URLEncoder;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
-import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.UUID;
 
 /**
- * Sends the requests of the UBIK API: the organization, the access token and
- * the error mapping. Internal: not part of this library's API.
+ * Sends the requests of every service, each with an access token holding the
+ * scope it needs. Internal: not part of this library's API.
  */
 public final class Transport {
 
-  private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(30);
-  private static final Duration DOWNLOAD_TIMEOUT = Duration.ofMinutes(10);
+  /** The header UBIK support finds a request by. */
+  public static final String REQUEST_ID_HEADER = "UBIK-Req-Id";
+
+  /** The timeout of a file download or upload: the time spent waiting for the server. */
+  public static final Duration FILE_TIMEOUT = Duration.ofMinutes(10);
 
   private final HttpClient httpClient;
   private final String host;
   private final String orgId;
   private final TokenSource tokens;
   private final String userAgent;
+  private final Duration timeout;
 
+  /** @param timeout how long each API call may take, its answer read */
   public Transport(
-      HttpClient httpClient, String host, String orgId, TokenSource tokens, String userAgent) {
+      HttpClient httpClient,
+      String host,
+      String orgId,
+      TokenSource tokens,
+      String userAgent,
+      Duration timeout) {
     this.httpClient = httpClient;
     this.host = host;
     this.orgId = orgId;
     this.tokens = tokens;
     this.userAgent = userAgent;
+    this.timeout = timeout;
   }
 
   /** The organization every request works in. */
@@ -59,19 +66,30 @@ public final class Transport {
     return orgId;
   }
 
-  /** GET path?org_id=…, with a token holding scope. Any status comes back. */
-  public HttpResponse<String> get(String path, String scope) {
-    return send(scope, () -> newRequest(path + "?org_id=" + encode(orgId)).GET());
+  /**
+   * Sends an API call, and once more with a new token when the API refuses
+   * the token. Any status comes back: see {@link ApiResponse#check()}.
+   */
+  public ApiResponse send(ApiRequest request) {
+    String requestId = UUID.randomUUID().toString();
+    ApiResponse response = sendOnce(request, requestId);
+    if (response.getStatusCode() == 401) {
+      tokens.invalidate(request.scope());
+      response = sendOnce(request, requestId);
+    }
+    return response;
   }
 
-  /** POST path with a JSON body, with a token holding scope. Any status comes back. */
-  public HttpResponse<String> post(String path, String json, String scope) {
-    return send(
-        scope,
-        () ->
-            newRequest(path)
-                .header("Content-Type", "application/json")
-                .POST(HttpRequest.BodyPublishers.ofString(json, StandardCharsets.UTF_8)));
+  /**
+   * Sends an API call whose answer is a file, and writes the file to out,
+   * without closing it. A refusal throws as {@link ApiResponse#check()} does.
+   */
+  public void sendForFile(ApiRequest request, OutputStream out) {
+    String requestId = UUID.randomUUID().toString();
+    if (!sendForFileOnce(request, requestId, out, true)) {
+      tokens.invalidate(request.scope());
+      sendForFileOnce(request, requestId, out, false);
+    }
   }
 
   /**
@@ -79,94 +97,83 @@ public final class Transport {
    * signature: the UBIK access token is never sent to it.
    */
   public void download(String url, OutputStream out) {
-    HttpRequest request =
-        HttpRequest.newBuilder(URI.create(url))
-            .timeout(DOWNLOAD_TIMEOUT)
-            .header("User-Agent", userAgent)
-            .GET()
-            .build();
-    HttpResponse<InputStream> response;
-    try {
-      response = httpClient.send(request, HttpResponse.BodyHandlers.ofInputStream());
+    HttpRequest.Builder request =
+        HttpRequest.newBuilder(URI.create(url)).header("User-Agent", userAgent).GET();
+    try (Http.Answer answer = Http.send(httpClient, request, FILE_TIMEOUT)) {
+      if (answer.statusCode() != 200) {
+        throw new UBIKException(
+            "Downloading the file failed: HTTP " + answer.statusCode(), answer.statusCode(), null);
+      }
+      copy(answer, out, "");
     } catch (IOException e) {
-      throw new UBIKException("Downloading the file failed: " + e.getMessage(), 0, e);
+      throw new ConnectionException("Downloading the file failed: " + Http.describe(e), "", e);
     } catch (InterruptedException e) {
       Thread.currentThread().interrupt();
       throw new UBIKException("Downloading the file was interrupted", 0, e);
     }
-    try (InputStream in = response.body()) {
-      if (response.statusCode() != 200) {
-        throw new UBIKException(
-            "Downloading the file failed: HTTP " + response.statusCode(),
-            response.statusCode(),
-            null);
-      }
-      in.transferTo(out);
+  }
+
+  private ApiResponse sendOnce(ApiRequest request, String requestId) {
+    HttpRequest.Builder builder = newRequest(request, requestId);
+    try (Http.Answer answer = Http.send(httpClient, builder, request.timeoutOr(timeout))) {
+      return new ApiResponse(answer.statusCode(), answer.readText(), requestId);
     } catch (IOException e) {
-      throw new UBIKException("Downloading the file failed: " + e.getMessage(), 0, e);
-    }
-  }
-
-  /**
-   * Throws the exception for a response that isn't 200.
-   *
-   * @throws NotFoundException for 404
-   * @throws PermissionDeniedException for 403
-   * @throws UBIKException for any other status
-   */
-  public static void check(HttpResponse<String> response) {
-    int status = response.statusCode();
-    if (status == 200) {
-      return;
-    }
-    String body = response.body() == null ? "" : response.body().trim();
-    String message = body.isEmpty() ? "HTTP " + status : "HTTP " + status + ": " + body;
-    switch (status) {
-      case 403:
-        throw new PermissionDeniedException(message);
-      case 404:
-        throw new NotFoundException(message);
-      default:
-        throw new UBIKException(message, status, null);
-    }
-  }
-
-  /** Encodes one path segment or query value. */
-  public static String encode(String value) {
-    return URLEncoder.encode(value, StandardCharsets.UTF_8).replace("+", "%20");
-  }
-
-  private HttpRequest.Builder newRequest(String pathAndQuery) {
-    return HttpRequest.newBuilder(URI.create(host + pathAndQuery))
-        .timeout(REQUEST_TIMEOUT)
-        .header("Accept", "application/json")
-        .header("User-Agent", userAgent);
-  }
-
-  private interface RequestFactory {
-    HttpRequest.Builder create();
-  }
-
-  /** Sends once, and once more with a new token when the API refuses the token. */
-  private HttpResponse<String> send(String scope, RequestFactory factory) {
-    HttpResponse<String> response = sendOnce(scope, factory);
-    if (response.statusCode() == 401) {
-      tokens.invalidate(scope);
-      response = sendOnce(scope, factory);
-    }
-    return response;
-  }
-
-  private HttpResponse<String> sendOnce(String scope, RequestFactory factory) {
-    HttpRequest request =
-        factory.create().header("Authorization", "Bearer " + tokens.getAccessToken(scope)).build();
-    try {
-      return httpClient.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
-    } catch (IOException e) {
-      throw new UBIKException("The request failed: " + e.getMessage(), 0, e);
+      throw failed(e, requestId);
     } catch (InterruptedException e) {
-      Thread.currentThread().interrupt();
-      throw new UBIKException("The request was interrupted", 0, e);
+      throw interrupted(e, requestId);
     }
+  }
+
+  /** Returns false, nothing written, when the API refused the token and mayRetry is true. */
+  private boolean sendForFileOnce(
+      ApiRequest request, String requestId, OutputStream out, boolean mayRetry) {
+    HttpRequest.Builder builder = newRequest(request, requestId);
+    try (Http.Answer answer = Http.send(httpClient, builder, request.timeoutOr(FILE_TIMEOUT))) {
+      if (answer.statusCode() < 200 || answer.statusCode() > 299) {
+        ApiResponse refusal = new ApiResponse(answer.statusCode(), answer.readText(), requestId);
+        if (refusal.getStatusCode() == 401 && mayRetry) {
+          return false;
+        }
+        refusal.check();
+      }
+      copy(answer, out, requestId);
+      return true;
+    } catch (IOException e) {
+      throw failed(e, requestId);
+    } catch (InterruptedException e) {
+      throw interrupted(e, requestId);
+    }
+  }
+
+  private HttpRequest.Builder newRequest(ApiRequest request, String requestId) {
+    HttpRequest.Builder builder =
+        HttpRequest.newBuilder(URI.create(host + request.pathAndQuery()))
+            .setHeader("Accept", "application/json")
+            .setHeader("User-Agent", userAgent)
+            .setHeader(REQUEST_ID_HEADER, requestId)
+            .setHeader("Authorization", "Bearer " + tokens.getAccessToken(request.scope()));
+    request.applyTo(builder);
+    return builder;
+  }
+
+  /** Throws IOException when reading the answer fails, and UBIKException when writing to out does. */
+  private static void copy(Http.Answer answer, OutputStream out, String requestId)
+      throws IOException, InterruptedException {
+    for (byte[] bytes = answer.read(); bytes != null; bytes = answer.read()) {
+      try {
+        out.write(bytes);
+      } catch (IOException e) {
+        throw new UBIKException("Writing the file failed: " + Http.describe(e), 0, requestId, e);
+      }
+    }
+  }
+
+  private static ConnectionException failed(IOException e, String requestId) {
+    return new ConnectionException("The request failed: " + Http.describe(e), requestId, e);
+  }
+
+  private static UBIKException interrupted(InterruptedException e, String requestId) {
+    Thread.currentThread().interrupt();
+    return new UBIKException("The request was interrupted", 0, requestId, e);
   }
 }

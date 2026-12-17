@@ -23,12 +23,16 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import java.io.ByteArrayInputStream;
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.security.KeyPairGenerator;
 import java.security.Signature;
 import java.time.Instant;
 import java.util.Base64;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 /**
  * The key file is read as UBIK's key creation writes it, and each assertion
@@ -45,6 +49,14 @@ class ApiKeyCredentialsTest {
     ApiKeyCredentials credentials = TestKeys.credentials();
     assertEquals(TestKeys.KEY_FILE_ID, credentials.getId());
     assertEquals(TestKeys.KEY_ID, credentials.getKeyId());
+  }
+
+  @Test
+  void readsTheKeyFileFromItsPath(@TempDir Path dir) throws Exception {
+    Path file = dir.resolve("key.json");
+    Files.write(file, TestKeys.keyFileJson().getBytes(StandardCharsets.UTF_8));
+    assertEquals(TestKeys.KEY_ID, ApiKeyCredentials.fromFile(file).getKeyId());
+    assertThrows(IOException.class, () -> ApiKeyCredentials.fromFile(dir.resolve("none.json")));
   }
 
   @Test

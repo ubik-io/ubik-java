@@ -59,7 +59,8 @@ public final class UBIK {
                 accessTokenRefresher.invalidate(scope);
               }
             },
-            Version.USER_AGENT);
+            Version.USER_AGENT,
+            options.getTimeout());
     this.cdrs = new Cdrs(transport);
     this.recordings = new Recordings(transport);
   }
@@ -78,6 +79,4 @@ public final class UBIK {
   public UBIKOptions getOptions() {
     return options;
   }
-
-
 }

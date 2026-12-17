@@ -24,4 +24,8 @@ public class NotFoundException extends UBIKException {
   public NotFoundException(String message) {
     super(message, 404, null);
   }
+
+  public NotFoundException(String message, String requestId) {
+    super(message, 404, requestId, null);
+  }
 }

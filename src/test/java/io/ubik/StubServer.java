@@ -40,6 +40,7 @@ final class StubServer implements AutoCloseable {
     final String authorization;
     final String contentType;
     final String userAgent;
+    final String requestId;
     final String body;
 
     Request(
@@ -49,6 +50,7 @@ final class StubServer implements AutoCloseable {
         String authorization,
         String contentType,
         String userAgent,
+        String requestId,
         String body) {
       this.method = method;
       this.path = path;
@@ -56,6 +58,7 @@ final class StubServer implements AutoCloseable {
       this.authorization = authorization;
       this.contentType = contentType;
       this.userAgent = userAgent;
+      this.requestId = requestId;
       this.body = body;
     }
   }
@@ -95,6 +98,7 @@ final class StubServer implements AutoCloseable {
                     exchange.getRequestHeaders().getFirst("Authorization"),
                     exchange.getRequestHeaders().getFirst("Content-Type"),
                     exchange.getRequestHeaders().getFirst("User-Agent"),
+                    exchange.getRequestHeaders().getFirst("UBIK-Req-Id"),
                     requestBody));
           }
           Response response = null;

@@ -16,12 +16,16 @@
 
 package io.ubik;
 
-/** The UBIK API refused a request, or couldn't be reached. */
+/**
+ * A call failed: the UBIK API refused it, couldn't be reached
+ * ({@link ConnectionException}), or the call stopped on this side.
+ */
 public class UBIKException extends RuntimeException {
 
   private static final long serialVersionUID = 1L;
 
   private final int statusCode;
+  private final String requestId;
 
   /**
    * @param message what went wrong
@@ -29,12 +33,37 @@ public class UBIKException extends RuntimeException {
    * @param cause the underlying error, or null
    */
   public UBIKException(String message, int statusCode, Throwable cause) {
-    super(message, cause);
-    this.statusCode = statusCode;
+    this(message, statusCode, "", cause);
   }
 
-  /** The HTTP status of the response, or 0 when there was no response. */
+  /**
+   * @param message what went wrong
+   * @param statusCode the HTTP status, or 0 when there was no response
+   * @param requestId the UBIK-Req-Id the request was sent with, or ""
+   * @param cause the underlying error, or null
+   */
+  public UBIKException(String message, int statusCode, String requestId, Throwable cause) {
+    super(message, cause);
+    this.statusCode = statusCode;
+    this.requestId = requestId;
+  }
+
+  /**
+   * The HTTP status of the response, or 0 when there was none or the call
+   * stopped on this side: the thread was interrupted, or a downloaded file
+   * couldn't be written.
+   */
   public int getStatusCode() {
     return statusCode;
+  }
+
+  /**
+   * The id this library sent with the request, in the UBIK-Req-Id header:
+   * give it to UBIK support to find the request. When getting the access token
+   * failed, the token request's. "" when no request was sent, and for a file
+   * downloaded from a link.
+   */
+  public String getRequestId() {
+    return requestId;
   }
 }

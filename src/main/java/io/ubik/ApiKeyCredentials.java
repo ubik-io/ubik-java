@@ -22,6 +22,8 @@ import com.google.gson.JsonParser;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.security.GeneralSecurityException;
 import java.security.KeyFactory;
 import java.security.PrivateKey;
@@ -35,10 +37,7 @@ import java.util.Objects;
  * The key file of a UBIK API key, as downloaded when the key was created.
  *
  * <pre>{@code
- * ApiKeyCredentials credentials;
- * try (InputStream in = new FileInputStream("/path/to/key-file.json")) {
- *   credentials = ApiKeyCredentials.fromStream(in);
- * }
+ * ApiKeyCredentials credentials = ApiKeyCredentials.fromFile(Paths.get("/path/to/key-file.json"));
  * }</pre>
  *
  * <p>The private key never leaves this object: it only signs the assertions
@@ -64,6 +63,19 @@ public final class ApiKeyCredentials {
 
   /**
    * Reads a key file.
+   *
+   * @throws IOException when the file can't be read
+   * @throws IllegalArgumentException when the file isn't a UBIK API key file
+   */
+  public static ApiKeyCredentials fromFile(Path path) throws IOException {
+    Objects.requireNonNull(path, "path");
+    try (InputStream in = Files.newInputStream(path)) {
+      return fromStream(in);
+    }
+  }
+
+  /**
+   * Reads a key file from a stream.
    *
    * @param in the key file's JSON; the stream is read to its end, not closed
    * @return the credentials

@@ -16,14 +16,12 @@
 
 package io.ubik.cdr;
 
-import com.google.gson.JsonParseException;
 import com.google.gson.annotations.SerializedName;
 import io.ubik.Page;
 import io.ubik.UBIKException;
-import io.ubik.internal.Json;
+import io.ubik.internal.ApiRequest;
 import io.ubik.internal.PageImpl;
 import io.ubik.internal.Transport;
-import java.net.http.HttpResponse;
 import java.util.List;
 import java.util.Objects;
 
@@ -53,51 +51,54 @@ public final class Cdrs {
    *
    * @param id the CDR's id, for example from a cdr-add webhook
    * @throws io.ubik.NotFoundException when the CDR doesn't exist in this organization
-   * @throws io.ubik.PermissionDeniedException when the API key lacks "Call history: Read"
-   * @throws UBIKException for any other refusal or a network error
+   * @throws UBIKException for any other refusal or a network error. A key without "Call history:
+   *     Read" gets no access token: the status is 400 and the message has invalid_scope
    */
   public CdrDetail get(String id) {
-    Objects.requireNonNull(id, "id");
-    HttpResponse<String> response =
-        transport.get("/api/v1/cdr/" + Transport.encode(id), scope(transport.getOrgId()));
-    Transport.check(response);
-    return parse(response, CdrDetail.class);
+    String orgId = transport.getOrgId();
+    return transport
+        .send(
+            ApiRequest.of("GET", "/api/v1/cdr/" + ApiRequest.segment(id, "id"), scope(orgId))
+                .query("org_id", orgId))
+        .check()
+        .parse(CdrDetail.class);
   }
 
   /**
    * The first page of the CDRs the request selects, newest first unless the
    * request says otherwise. Use {@link Page#iterateAll()} for every page.
    *
-   * @throws io.ubik.PermissionDeniedException when the API key lacks "Call history: Read"
-   * @throws UBIKException for any other refusal (400 names the cause) or a network error
+   * @throws UBIKException for any refusal (400 names the cause) or a network error. A key without
+   *     "Call history: Read" gets no access token: the status is 400 and the message has
+   *     invalid_scope
    */
   public Page<CdrItem> list(ListCdrsRequest request) {
     Objects.requireNonNull(request, "request");
-    return listPage(request, 1);
+    return listPage(request, request.getPage());
+  }
+
+  /**
+   * The first page of the CDRs of the last 31 days, newest first. Use {@link
+   * Page#iterateAll()} for every page.
+   *
+   * @throws UBIKException for any refusal or a network error. A key without "Call history:
+   *     Read" gets no access token: the status is 400 and the message has invalid_scope
+   */
+  public Page<CdrItem> list() {
+    return list(ListCdrsRequest.newBuilder().build());
   }
 
   private Page<CdrItem> listPage(ListCdrsRequest request, int page) {
-    HttpResponse<String> response =
-        transport.post(
-            "/api/v1/cdr/list",
-            request.toJson(transport.getOrgId(), page),
-            scope(transport.getOrgId()));
-    Transport.check(response);
-    ListCdrsResponse body = parse(response, ListCdrsResponse.class);
+    String orgId = transport.getOrgId();
+    ListCdrsResponse body =
+        transport
+            .send(
+                ApiRequest.of("POST", "/api/v1/cdr/list", scope(orgId))
+                    .json(request.toJson(orgId, page)))
+            .check()
+            .parse(ListCdrsResponse.class);
     return new PageImpl<>(
         body.data, body.total, page, request.getNbPerPage(), next -> listPage(request, next));
-  }
-
-  static <T> T parse(HttpResponse<String> response, Class<T> type) {
-    try {
-      T value = Json.GSON.fromJson(response.body(), type);
-      if (value == null) {
-        throw new UBIKException("The response is empty", response.statusCode(), null);
-      }
-      return value;
-    } catch (JsonParseException e) {
-      throw new UBIKException("The response isn't valid JSON", response.statusCode(), e);
-    }
   }
 
   private static final class ListCdrsResponse {

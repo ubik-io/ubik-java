@@ -17,6 +17,7 @@
 package io.ubik;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -169,6 +170,8 @@ class AccessTokenRefresherTest {
     server.respond(500, "application/json", PublicOpenAPI.AUTH.postResponseExample(TOKEN_PATH, "500", null));
     UBIKException e = assertThrows(UBIKException.class, () -> refresher.getAccessToken(CDR_SCOPE));
     assertEquals(500, e.getStatusCode());
+    assertFalse(e.getRequestId().isEmpty());
+    assertEquals(server.requests().get(0).requestId, e.getRequestId());
     assertTrue(e.getMessage().startsWith("Getting an access token failed: server_error"), e.getMessage());
   }
 
@@ -190,9 +193,9 @@ class AccessTokenRefresherTest {
   }
 
   @Test
-  void anUnreachableHostBecomesAUBIKException() {
+  void anUnreachableHostBecomesAConnectionException() {
     server.close();
-    UBIKException e = assertThrows(UBIKException.class, () -> refresher.getAccessToken(CDR_SCOPE));
+    ConnectionException e = assertThrows(ConnectionException.class, () -> refresher.getAccessToken(CDR_SCOPE));
     assertEquals(0, e.getStatusCode());
   }
 

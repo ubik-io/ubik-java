@@ -16,8 +16,8 @@
 
 package io.ubik.cdr;
 
-import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
+import io.ubik.internal.ListQuery;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashSet;
@@ -52,6 +52,7 @@ public final class ListCdrsRequest {
   private final List<Direction> directions;
   private final boolean isAscending;
   private final int nbPerPage;
+  private final int page;
 
   private ListCdrsRequest(Builder builder) {
     this.resourceType = builder.resourceType;
@@ -61,6 +62,7 @@ public final class ListCdrsRequest {
     this.directions = new ArrayList<>(builder.directions);
     this.isAscending = builder.isAscending;
     this.nbPerPage = builder.nbPerPage;
+    this.page = builder.page;
   }
 
   /** Starts a new request: every CDR of the default period, newest first. */
@@ -93,57 +95,38 @@ public final class ListCdrsRequest {
     return nbPerPage;
   }
 
+  /** The page the list starts at, from 1. */
+  public int getPage() {
+    return page;
+  }
+
   /** The request body for one page. Internal: not part of this library's API. */
   public String toJson(String orgId, int page) {
-    JsonArray operationList = new JsonArray();
+    ListQuery query = new ListQuery();
     if (resourceId != null) {
-      operationList.add(operation("resource_id", Operator.EQUAL, Collections.singletonList(resourceId)));
+      query.add("resource_id", Operator.EQUAL, Collections.singletonList(resourceId));
     }
     for (int i = 0; i < startTimestampMilliOperators.size(); i++) {
-      operationList.add(
-          operation(
-              "start_timestamp_milli",
-              startTimestampMilliOperators.get(i),
-              Collections.singletonList(Long.toString(startTimestampMilliValues.get(i)))));
+      query.add(
+          "start_timestamp_milli",
+          startTimestampMilliOperators.get(i),
+          Collections.singletonList(Long.toString(startTimestampMilliValues.get(i))));
     }
     if (!directions.isEmpty()) {
       List<String> values = new ArrayList<>();
       for (Direction direction : directions) {
         values.add(direction.getValue());
       }
-      operationList.add(operation("direction", Operator.EQUAL, values));
+      query.add("direction", Operator.EQUAL, values);
     }
-
-    JsonObject filter = new JsonObject();
-    filter.add("operation_list", operationList);
-    JsonObject sort = new JsonObject();
-    sort.addProperty("field_name", "start_timestamp_milli");
-    sort.addProperty("is_ascending", isAscending);
-    JsonObject limit = new JsonObject();
-    limit.addProperty("nb_per_page", nbPerPage);
-    limit.addProperty("page", page);
-    JsonObject listQuery = new JsonObject();
-    listQuery.add("filter", filter);
-    listQuery.add("sort", sort);
-    listQuery.add("limit", limit);
 
     JsonObject body = new JsonObject();
     body.addProperty("org_id", orgId);
     if (resourceType != null) {
       body.addProperty("resource_type", resourceType.getValue());
     }
-    body.add("list_query", listQuery);
+    body.add("list_query", query.toJson("start_timestamp_milli", isAscending, nbPerPage, page));
     return body.toString();
-  }
-
-  private static JsonObject operation(String fieldName, Operator operator, List<String> values) {
-    JsonObject operation = new JsonObject();
-    operation.addProperty("field_name", fieldName);
-    operation.addProperty("operator", operator.getValue());
-    JsonArray array = new JsonArray();
-    values.forEach(array::add);
-    operation.add("values", array);
-    return operation;
   }
 
   /** Builds a {@link ListCdrsRequest}. */
@@ -155,6 +138,7 @@ public final class ListCdrsRequest {
     private final Set<Direction> directions = new LinkedHashSet<>();
     private boolean isAscending;
     private int nbPerPage = MAX_NB_PER_PAGE;
+    private int page = 1;
 
     private Builder() {}
 
@@ -206,6 +190,15 @@ public final class ListCdrsRequest {
         throw new IllegalArgumentException("nbPerPage must be between 1 and " + MAX_NB_PER_PAGE);
       }
       this.nbPerPage = nbPerPage;
+      return this;
+    }
+
+    /** The page to start at, from 1 (the default). */
+    public Builder setPage(int page) {
+      if (page < 1) {
+        throw new IllegalArgumentException("page must be at least 1");
+      }
+      this.page = page;
       return this;
     }
 

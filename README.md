@@ -2,7 +2,21 @@
 
 Java library for the UBIK API: CDRs, call recordings and webhooks.
 
-> **Not released yet.** This library is being built. Its API can still change until version 1.0.
+Its API can still change until version 1.0.
+
+This page describes the next version. For 0.2.0, the latest released, see [its own page](https://github.com/ubik-io/ubik-java/tree/v0.2.0).
+
+## Install
+
+```xml
+<dependency>
+  <groupId>io.ubik</groupId>
+  <artifactId>ubik-java</artifactId>
+  <version>0.2.0</version>
+</dependency>
+```
+
+The latest version is on [Maven Central](https://central.sonatype.com/artifact/io.ubik/ubik-java).
 
 ## Requirements
 
@@ -17,13 +31,9 @@ Create an API key for your organization in UBIK, and download its key file. Then
 import io.ubik.ApiKeyCredentials;
 import io.ubik.UBIK;
 import io.ubik.UBIKOptions;
-import java.io.FileInputStream;
-import java.io.InputStream;
+import java.nio.file.Paths;
 
-ApiKeyCredentials credentials;
-try (InputStream in = new FileInputStream("/path/to/key-file.json")) {
-  credentials = ApiKeyCredentials.fromStream(in);
-}
+ApiKeyCredentials credentials = ApiKeyCredentials.fromFile(Paths.get("/path/to/key-file.json"));
 
 UBIK client = UBIKOptions.newBuilder()
     .setOrgId("7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d")
@@ -36,6 +46,25 @@ The client gets its access tokens itself, and gets a new one before each expires
 
 Keep the key file secret: anyone who has it can call the API with the key's rights.
 
+Without `setCredentials`, the client reads the key file named by the `UBIK_API_KEY_FILE` environment variable.
+
+`setTimeout` sets how long each API call may take, 60 seconds by default. A file download gets 10 minutes.
+
+### Errors
+
+Every failed call throws a `UBIKException`, which has the HTTP status (`getStatusCode()`) and the id of the request (`getRequestId()`): give it to UBIK support to find the call.
+
+| Exception | When |
+|---|---|
+| `PermissionDeniedException` | HTTP 403 |
+| `NotFoundException` | HTTP 404 |
+| `ConnectionException` | No answer: the network failed, or the timeout passed. The status is 0 |
+| `UBIKException` | Any other status; or 0 when the thread was interrupted, or the file you download couldn't be written |
+
+An id that is empty, `.` or `..` is an `IllegalArgumentException`, before anything is sent.
+
+When the API key lacks a right, the client gets no access token: it is a `UBIKException` with the status 400 and `invalid_scope` in its message.
+
 ### Get a CDR and its recording
 
 A cdr-add webhook gives you a CDR's id. Get the CDR, then save each recording's mixdown (every party in one MP3 file):
@@ -43,11 +72,12 @@ A cdr-add webhook gives you a CDR's id. Get the CDR, then save each recording's 
 ```java
 CdrDetail cdr = client.cdrs().get(cdrId);
 for (RecordingItem recording : cdr.getRecordingSessionList()) {
+  if (recording.getState() != RecordingState.PROCESSED) {
+    continue; // no file: for IN_PROGRESS and RECORDING_COMPLETE, get the CDR again later
+  }
   try {
     client.recordings().downloadMixdownFile(
         cdr.getId(), recording.getMixdownFileId(), Paths.get(recording.getRecordingSessionId() + ".mp3"));
-  } catch (RecordingNotReadyException e) {
-    // Not ready yet: try again later.
   } catch (RecordingUnavailableException e) {
     // This file will never exist: don't retry.
   }
