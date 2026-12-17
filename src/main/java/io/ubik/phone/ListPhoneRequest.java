@@ -34,7 +34,7 @@ import java.util.Objects;
  *
  * <p>Each setter call adds a condition, and a phone is listed
  * when it meets every one. The values of one call are alternatives: a phone
- * number meets the condition when it meets it for any one of them, whatever
+ * meets the condition when it meets it for any one of them, whatever
  * the operator. So {@link Operator#NOT_EQUAL} with several values matches
  * every phone.
  */
@@ -72,7 +72,7 @@ public final class ListPhoneRequest {
     return isAscending;
   }
 
-  /** Phone numbers per page. */
+  /** Phones per page. */
   public int getNbPerPage() {
     return nbPerPage;
   }
@@ -149,14 +149,14 @@ public final class ListPhoneRequest {
       return this;
     }
 
-    /** The order: by this field, ascending when isAscending is true. By number ascending by default. */
+    /** The order: by this field, ascending when isAscending is true. By description ascending by default. */
     public Builder setSort(PhoneSortField field, boolean isAscending) {
       this.sortField = Objects.requireNonNull(field, "field");
       this.isAscending = isAscending;
       return this;
     }
 
-    /** Phone numbers per page, from 1 to {@value ListPhoneRequest#MAX_NB_PER_PAGE} (the default). */
+    /** Phones per page, from 1 to {@value ListPhoneRequest#MAX_NB_PER_PAGE} (the default). */
     public Builder setNbPerPage(int nbPerPage) {
       if (nbPerPage < 1 || nbPerPage > MAX_NB_PER_PAGE) {
         throw new IllegalArgumentException("nbPerPage must be between 1 and " + MAX_NB_PER_PAGE);

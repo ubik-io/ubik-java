@@ -399,6 +399,59 @@ class PhonesTest {
   }
 
   @Test
+  void eachSettingReadCanBeSentBackUnchanged() {
+    String example = example("GET", ONE, "200");
+    server.route(P1, 200, "text/plain", example);
+    PublicGetPhoneResponse phone = client.phones().get("ph-1");
+    server.route("/api/v1/phone/profile/back", 200, "text/plain", example("PATCH", ONE, "200"));
+
+    client.phones().update(
+        "back",
+        UpdatePhoneRequest.newBuilder()
+            .setDescription(phone.getDescription())
+            .setUserId(phone.getUserId())
+            .setInternalCallerId(phone.getInternalCallerId())
+            .setExternalCallerId(phone.getExternalCallerId())
+            .setAddress(phone.getAddress())
+            .setCallRecordingSettings(phone.getCallRecordingSettings())
+            .setAnnouncementSettings(phone.getAnnouncementSettings())
+            .build());
+
+    StubServer.Request request = server.requests("/api/v1/phone/profile/back").get(0);
+    FILE.assertValidRequest("PATCH", request.path, null, request.contentType, request.body);
+    JsonObject read = JsonParser.parseString(example).getAsJsonObject();
+    JsonObject sent = updateOf(request);
+    for (String setting :
+        new String[] {
+          "internal_caller_id", "external_caller_id", "address", "call_recording_settings", "announcement_settings"
+        }) {
+      assertEquals(read.get(setting), sent.getAsJsonObject(setting).get("value"), setting);
+    }
+    assertEquals(read.get("user_id"), sent.getAsJsonObject("user_id").get("value"));
+    assertEquals(read.get("description"), sent.getAsJsonObject("description").get("value"));
+  }
+
+  @Test
+  void readsWithoutTheLoginRightAreDenied() {
+    String[][] reads = {{"GET", SEARCH}, {"POST", LIST}, {"GET", ONE}};
+    String[] paths = {SEARCH, LIST, P1};
+    for (int i = 0; i < reads.length; i++) {
+      server.route(paths[i], 403, "text/plain", FILE.responseExample(reads[i][0], reads[i][1], "403", "text/plain", null));
+    }
+    assertThrows(PermissionDeniedException.class, () -> client.phones().search("desk"));
+    assertThrows(PermissionDeniedException.class, () -> client.phones().list());
+    assertThrows(PermissionDeniedException.class, () -> client.phones().get("ph-1"));
+  }
+
+  @Test
+  void aRefusedListKeepsItsStatus() {
+    server.route(LIST, 400, "text/plain", "invalid field_name");
+    UBIKException e = assertThrows(UBIKException.class, () -> client.phones().list());
+    assertEquals(400, e.getStatusCode());
+    assertEquals("HTTP 400: invalid field_name", e.getMessage());
+  }
+
+  @Test
   void aBuilderUsedAfterBuildDoesntChangeTheRequestBuilt() {
     UpdatePhoneRequest.Builder builder = UpdatePhoneRequest.newBuilder().setDescription("Desk");
     UpdatePhoneRequest first = builder.build();
