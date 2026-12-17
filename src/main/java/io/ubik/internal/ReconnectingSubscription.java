@@ -561,12 +561,24 @@ public final class ReconnectingSubscription<T> implements Subscription {
     boolean unfinished = takeRetiring() != null;
     Socket next = (Socket) outcome.socket;
     socket = next;
+    if (closed) {
+      // close() ran meanwhile and may have missed both sockets.
+      next.close();
+      if (old != null) {
+        old.close();
+      }
+      return;
+    }
     isOpen();
     next.armSilence();
     // The old one closed while the next one was opening: its close is still queued.
     boolean oldDropped = old == null || old.peerClosed;
     if (old != null && closesAt != null && !unfinished && !oldDropped) {
       retire(old, next, closesAt);
+      if (closed) {
+        // close() ran before the old socket was kept: it didn't see it.
+        takeRetiring();
+      }
       return;
     }
     if (old != null) {
@@ -618,6 +630,9 @@ public final class ReconnectingSubscription<T> implements Subscription {
 
   private void callOnReconnect() {
     missed = false;
+    if (closed) {
+      return;
+    }
     callSafely(listener::onReconnect);
   }
 

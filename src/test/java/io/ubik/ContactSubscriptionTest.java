@@ -422,6 +422,24 @@ class ContactSubscriptionTest {
   }
 
   @Test
+  void closeDuringARenewalOpeningLeavesNoSocketOpenAndNoCallback() throws Exception {
+    Subscription subscription = subscribe();
+    WsServer.Peer first = server.nextPeer(PATH, WAIT);
+    server.slowOpening(PATH, 600);
+    first.send(reconnectSoon("{\"close_in_ms\":30000}"));
+    Thread.sleep(150); // the renewal opening is underway
+    subscription.close();
+
+    assertTrue(first.awaitClosedByClient(WAIT));
+    WsServer.Peer second = server.nextPeer(PATH, WAIT);
+    if (second != null) {
+      assertTrue(second.awaitClosedByClient(WAIT), "the socket opened after close() is closed");
+    }
+    assertNull(recorder.reconnects.poll(QUIET, TimeUnit.MILLISECONDS));
+    assertNull(server.nextPeer(PATH, QUIET));
+  }
+
+  @Test
   void closeClosesBothSockets() throws Exception {
     WsServer.Peer first;
     WsServer.Peer second;

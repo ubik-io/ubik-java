@@ -29,9 +29,9 @@ import java.util.Objects;
  *     .build();
  * }</pre>
  *
- * <p>The API checks the rest and answers 400 with the reason: an empty name or company or one
+ * <p>The API checks the rest and answers 400 with the reason: an empty name, a name or company
  * over 320 characters, more than 10 numbers, a number not in E.164 format or there twice, or a
- * description over 320 characters.
+ * description over 320 characters. An empty company is allowed.
  */
 public final class AddContactRequest {
 
