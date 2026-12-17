@@ -291,6 +291,41 @@ client.extensions().remove(extensionId); // with its audio files; can't be undon
 
 Every API key can read the extensions. Adding, updating and removing need the right "Extensions: Read / Write". A part set replaces the stored one as a whole: a list is replaced, not merged. Business hours, time intervals and holiday periods are the same classes as for phone numbers.
 
+### Audio files
+
+```java
+import io.ubik.storage.PublicGetFileResponse;
+
+// Upload and convert in one call: added, uploaded, scanned, converted. Waits up to 1 hour by default.
+byte[] content = Files.readAllBytes(Path.of("greeting.mp3"));
+PublicGetFileResponse converted = client.audio().upload(content, "Main menu greeting.mp3");
+String audioFileId = converted.getId(); // what extensions, phones, receptionists and music on hold take
+```
+
+A file or conversion that fails throws `FileStatusException`: `getStatus()` names the status (`FAILED_ANTIVIRUS`, `CONVERSION_ERROR`…). When the time runs out, `ConnectionException` names the step. To cancel, interrupt the thread.
+
+### Files
+
+```java
+import io.ubik.Subscription;
+import io.ubik.storage.*;
+
+// Add a file, follow it, then send its content.
+FileDescriptor file = client.storage().add(AddFileRequest.newBuilder("Price list.pdf", "DOCUMENT").build());
+try (Subscription subscription = client.storage().subscribe(file.getId(), update -> {
+  Status status = update.getFile().getStatus(); // UPLOADING, SCANNING, ... then DONE or a failure
+})) {
+  client.storage().upload(file.getId(), content);
+  // ... wait for DONE
+}
+
+PublicGetFileResponse stored = client.storage().get(file.getId());
+String link = stored.getDownloadUrl(); // valid 5 minutes
+client.storage().remove(file.getId()); // a DONE file: its content is erased
+```
+
+Every API key can use files and audio files. Subscribe after `add()` and before `upload()`, so no status is missed. A subscription reconnects on its own, calling `onReconnect()` (updates sent while it was down are lost: read the file again), and stays open after a final status: close it. Its listener is called one at a time, on the subscription's own daemon thread. An upload is at most 100 MB and has 10 minutes. On Java 11, an interrupted upload keeps sending in the background.
+
 ### Receive webhooks
 
 Check each request with your webhook's signing secret, then read its event. Pass the body exactly as received:

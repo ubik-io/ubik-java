@@ -23,8 +23,10 @@ import java.io.OutputStream;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
+import java.net.http.WebSocket;
 import java.time.Duration;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 
 /**
  * Sends the requests of every service, each with an access token holding the
@@ -90,6 +92,37 @@ public final class Transport {
       tokens.invalidate(request.scope());
       sendForFileOnce(request, requestId, out, false);
     }
+  }
+
+  /**
+   * An access token holding the scope, from the token endpoint when none is
+   * valid. A failure there throws: {@link ConnectionException} when it gave no
+   * answer, UBIKException with its status otherwise.
+   */
+  public String getAccessToken(String scope) {
+    return tokens.getAccessToken(scope);
+  }
+
+  /** Forgets the token of the scope: the next one comes from the token endpoint. */
+  public void invalidateToken(String scope) {
+    tokens.invalidate(scope);
+  }
+
+  /**
+   * Opens the websocket at the request's path and query, with the token in
+   * the Authorization header (never in the URL) and the User-Agent.
+   *
+   * @param openingTimeout how long the opening may take
+   */
+  public CompletableFuture<WebSocket> openWebSocket(
+      ApiRequest request, String accessToken, Duration openingTimeout, WebSocket.Listener listener) {
+    URI uri = URI.create(host.replaceFirst("^http", "ws") + request.pathAndQuery());
+    return httpClient
+        .newWebSocketBuilder()
+        .header("Authorization", "Bearer " + accessToken)
+        .header("User-Agent", userAgent)
+        .connectTimeout(openingTimeout)
+        .buildAsync(uri, listener);
   }
 
   /**

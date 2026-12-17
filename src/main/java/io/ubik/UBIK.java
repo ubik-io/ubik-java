@@ -16,6 +16,7 @@
 
 package io.ubik;
 
+import io.ubik.audio.AudioFiles;
 import io.ubik.cdr.Cdrs;
 import io.ubik.cdr.Recordings;
 import io.ubik.extension.Extensions;
@@ -24,6 +25,7 @@ import io.ubik.internal.Transport;
 import io.ubik.org.Org;
 import io.ubik.phone.Phones;
 import io.ubik.phonenumber.PhoneNumbers;
+import io.ubik.storage.FileStorage;
 import io.ubik.user.Users;
 import java.net.http.HttpClient;
 import java.time.Clock;
@@ -46,6 +48,8 @@ public final class UBIK {
   private final PhoneNumbers phoneNumbers;
   private final Phones phones;
   private final Extensions extensions;
+  private final FileStorage storage;
+  private final AudioFiles audio;
 
   UBIK(UBIKOptions options) {
     this.options = options;
@@ -78,6 +82,8 @@ public final class UBIK {
     this.phoneNumbers = new PhoneNumbers(transport);
     this.phones = new Phones(transport);
     this.extensions = new Extensions(transport);
+    this.storage = new FileStorage(transport);
+    this.audio = new AudioFiles(transport);
   }
 
   /** The CDRs of the organization: one record per call. */
@@ -113,6 +119,16 @@ public final class UBIK {
   /** The extensions of your organization. */
   public Extensions extensions() {
     return extensions;
+  }
+
+  /** The files of your organization: add, upload, follow, read and remove. */
+  public FileStorage storage() {
+    return storage;
+  }
+
+  /** The audio files of your organization: convert an uploaded file, or upload and convert in one call. */
+  public AudioFiles audio() {
+    return audio;
   }
 
   /** The options this client was created with. */
