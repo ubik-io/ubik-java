@@ -185,6 +185,7 @@ public final class AudioFiles {
     if (timeout.isNegative() || timeout.isZero()) {
       throw new IllegalArgumentException("timeout must be positive");
     }
+    FileStorage.checkUploadSize(content);
     Deadline deadline = new Deadline(Thread.currentThread(), timeout);
     String[] step = {"adding the file"};
     PublicGetFileResponse converted;
@@ -195,7 +196,8 @@ public final class AudioFiles {
         throw deadline.timedOut(step[0], e);
       }
       throw e;
-    } catch (RuntimeException e) {
+    } catch (RuntimeException | Error e) {
+      // Never left armed: it would interrupt this thread later, at other work.
       deadline.stop();
       throw e;
     }

@@ -127,6 +127,11 @@ final class StatusWait<T> implements AutoCloseable {
       subscription.close();
     } else {
       wait.askAgain();
+      if (Thread.currentThread().isInterrupted()) {
+        // Interrupted during the check: stop here, before anything is uploaded.
+        wait.close();
+        throw new UBIKException("Following " + path + " was interrupted", 0, "", null);
+      }
     }
     return wait;
   }

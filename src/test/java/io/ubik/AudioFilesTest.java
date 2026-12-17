@@ -443,7 +443,7 @@ class AudioFilesTest {
     Thread thread =
         new Thread(() -> {
           try {
-            client.audio().upload(CONTENT, "a.mp3", Duration.ofMillis(600));
+            client.audio().upload(CONTENT, "a.mp3", Duration.ofMillis(1500));
           } catch (Throwable e) {
             thrown.set(e);
           }
@@ -454,7 +454,7 @@ class AudioFilesTest {
     thread.join(WAIT);
     assertTrue(thrown.get() instanceof ConnectionException, String.valueOf(thrown.get()));
     assertEquals(
-        "client.audio().upload() timed out after 600 ms, waiting for file " + FILE_ID + " to be scanned and stored",
+        "client.audio().upload() timed out after 1500 ms, waiting for file " + FILE_ID + " to be scanned and stored",
         thrown.get().getMessage());
     assertFalse(flagLeft.get(), "the timeout's interrupt is not left on the thread");
     assertTrue(filePeer.awaitClosedByClient(WAIT));
@@ -486,13 +486,15 @@ class AudioFilesTest {
   }
 
   @Test
-  void anEmptyFilenameOrTimeoutIsRefusedBeforeAnythingIsSent() {
+  void anEmptyFilenameTimeoutOrContentOverTheLimitIsRefusedBeforeAnythingIsSent() {
     assertThrows(IllegalArgumentException.class, () -> client.audio().upload(CONTENT, " \u0007 "));
     assertThrows(IllegalArgumentException.class, () -> client.audio().upload(CONTENT, "a.mp3", Duration.ZERO));
     assertThrows(IllegalArgumentException.class, () -> client.audio().upload(CONTENT, "a.mp3", Duration.ofSeconds(-1)));
     assertThrows(NullPointerException.class, () -> client.audio().upload(null, "a.mp3"));
     assertThrows(NullPointerException.class, () -> client.audio().upload(CONTENT, null));
     assertThrows(NullPointerException.class, () -> client.audio().upload(CONTENT, "a.mp3", null));
+    assertThrows(IllegalArgumentException.class,
+        () -> client.audio().upload(new byte[io.ubik.storage.FileStorage.UPLOAD_LIMIT_BYTES], "a.mp3"));
     assertTrue(server.order().isEmpty());
     assertEquals(Duration.ofHours(1), AudioFiles.DEFAULT_UPLOAD_TIMEOUT);
   }

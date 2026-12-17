@@ -22,9 +22,9 @@ import io.ubik.internal.ApiRequest;
 import io.ubik.internal.PageImpl;
 import io.ubik.internal.ReconnectingSubscription;
 import io.ubik.internal.Transport;
-import java.io.ByteArrayOutputStream;
 import java.net.http.HttpRequest;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -142,27 +142,10 @@ public final class FileStorage {
    */
   public void upload(String id, byte[] content) {
     String fileId = ApiRequest.segment(id, "id");
-    Objects.requireNonNull(content, "content");
+    checkUploadSize(content);
     String boundary = "ubik-" + UUID.randomUUID();
-    byte[] head =
-        ("--"
-                + boundary
-                + "\r\nContent-Disposition: form-data; name=\"file\"; filename=\"file\"\r\n"
-                + "Content-Type: application/octet-stream\r\n\r\n")
-            .getBytes(StandardCharsets.US_ASCII);
-    byte[] tail = ("\r\n--" + boundary + "--\r\n").getBytes(StandardCharsets.US_ASCII);
-    long size = (long) head.length + content.length + tail.length;
-    if (size > UPLOAD_LIMIT_BYTES) {
-      throw new IllegalArgumentException(
-          "The upload is "
-              + size
-              + " bytes, multipart envelope included: the limit is "
-              + UPLOAD_LIMIT_BYTES);
-    }
-    ByteArrayOutputStream body = new ByteArrayOutputStream((int) size);
-    body.write(head, 0, head.length);
-    body.write(content, 0, content.length);
-    body.write(tail, 0, tail.length);
+    byte[] head = head(boundary);
+    byte[] tail = tail(boundary);
     String orgId = transport.getOrgId();
     transport
         .send(
@@ -171,9 +154,44 @@ public final class FileStorage {
                 .header("OrgID", orgId)
                 .content(
                     "multipart/form-data; boundary=" + boundary,
-                    HttpRequest.BodyPublishers.ofByteArray(body.toByteArray()))
+                    // Its length is sent, as one body: no copy of the content, and never chunked.
+                    HttpRequest.BodyPublishers.fromPublisher(
+                        HttpRequest.BodyPublishers.ofByteArrays(List.of(head, content, tail)),
+                        (long) head.length + content.length + tail.length))
                 .timeout(Transport.FILE_TIMEOUT))
         .check();
+  }
+
+  /**
+   * Refuses content over the limit, multipart envelope included. Internal: not part of this
+   * library's API.
+   *
+   * @throws IllegalArgumentException when the content is over the limit
+   */
+  public static void checkUploadSize(byte[] content) {
+    Objects.requireNonNull(content, "content");
+    // The boundary is always "ubik-" and a 36-character UUID: the envelope's size is fixed.
+    String boundary = "ubik-" + new UUID(0, 0);
+    long size = (long) head(boundary).length + content.length + tail(boundary).length;
+    if (size > UPLOAD_LIMIT_BYTES) {
+      throw new IllegalArgumentException(
+          "The upload is "
+              + size
+              + " bytes, multipart envelope included: the limit is "
+              + UPLOAD_LIMIT_BYTES);
+    }
+  }
+
+  private static byte[] head(String boundary) {
+    return ("--"
+            + boundary
+            + "\r\nContent-Disposition: form-data; name=\"file\"; filename=\"file\"\r\n"
+            + "Content-Type: application/octet-stream\r\n\r\n")
+        .getBytes(StandardCharsets.US_ASCII);
+  }
+
+  private static byte[] tail(String boundary) {
+    return ("\r\n--" + boundary + "--\r\n").getBytes(StandardCharsets.US_ASCII);
   }
 
   /**

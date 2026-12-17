@@ -227,12 +227,14 @@ class SubscriptionsTest {
       peer.send("[1,2]");
       peer.send("{\"type\":\"DATA\",\"data_base64\":\"%%%\"}");
       peer.send("{\"type\":\"DATA\"}");
+      peer.send("{\"type\":\"PING\"}");
       peer.sendData("not json either");
       peer.sendData("null");
       peer.sendData(update("UPLOADING"));
       assertEquals(Status.UPLOADING, recorder.nextUpdate().getFile().getStatus());
       assertNull(recorder.updates.poll(200, TimeUnit.MILLISECONDS));
       assertTrue(recorder.reconnects.isEmpty());
+      assertNull(peer.nextReceived(0), "a PING without data gets no PONG");
     }
   }
 
@@ -287,7 +289,7 @@ class SubscriptionsTest {
   }
 
   @Test
-  void aListenerThatThrowsIsIgnored() throws Exception {
+  void aListenerThatThrowsGetsTheNextUpdatesOnTheSameThread() throws Exception {
     BlockingQueue<Status> statuses = new LinkedBlockingQueue<>();
     try (Subscription subscription =
         client.storage().subscribe(FILE_ID, update -> {

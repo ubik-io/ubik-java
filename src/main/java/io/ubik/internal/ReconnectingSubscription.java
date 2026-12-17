@@ -255,6 +255,11 @@ public final class ReconnectingSubscription<T> implements Subscription {
     }
     try {
       return openOnceInterruptibly();
+    } catch (RuntimeException e) {
+      // A failure that isn't the API's (in the token's signing, for example) stops: never a hang.
+      return closed
+          ? Outcome.CLOSED_OUTCOME
+          : Outcome.stop(new UBIKException("Opening the websocket " + path + " failed", 0, "", e));
     } finally {
       synchronized (lock) {
         opening = null;
@@ -453,7 +458,7 @@ public final class ReconnectingSubscription<T> implements Subscription {
     }
     String messageType = stringOf(message.get("type"));
     String data = stringOf(message.get("data_base64"));
-    if ("PING".equals(messageType)) {
+    if ("PING".equals(messageType) && data != null) {
       JsonObject pong = new JsonObject();
       pong.addProperty("type", "PONG");
       pong.addProperty("data_base64", data);
