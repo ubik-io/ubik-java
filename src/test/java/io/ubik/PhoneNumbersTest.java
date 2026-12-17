@@ -426,6 +426,47 @@ class PhoneNumbersTest {
   }
 
   @Test
+  void eachWeekdayIsSentUnderItsOwnName() {
+    server.route(PN1, 200, "text/plain", example("PATCH", ONE, "200"));
+    TimeInterval nine = TimeInterval.of(9, 0, 17, 0);
+    client.phoneNumbers().update(
+        "pn-1",
+        UpdatePhoneNumberRequest.newBuilder()
+            .setBusinessHours(
+                ScheduleUpdate.newBuilder()
+                    .setMonday(nine)
+                    .setTuesday(nine)
+                    .setWednesday(nine)
+                    .setThursday(nine)
+                    .setFriday(nine)
+                    .setSaturday()
+                    .setSunday()
+                    .build())
+            .build());
+    StubServer.Request request = server.requests(PN1).get(0);
+    FILE.assertValidRequest("PATCH", request.path, null, request.contentType, request.body);
+    String open = "{\"value\":[{\"start_hours\":9,\"start_minutes\":0,\"end_hours\":17,\"end_minutes\":0}]}";
+    String closed = "{\"value\":[]}";
+    assertEquals(
+        JsonParser.parseString(
+            "{\"monday\":" + open + ",\"tuesday\":" + open + ",\"wednesday\":" + open
+                + ",\"thursday\":" + open + ",\"friday\":" + open + ",\"saturday\":" + closed
+                + ",\"sunday\":" + closed + "}"),
+        JsonParser.parseString(request.body).getAsJsonObject().getAsJsonObject("update").get("business_hours"));
+  }
+
+  @Test
+  void aBuilderUsedAfterBuildDoesntChangeTheRequestBuilt() {
+    UpdatePhoneNumberRequest.Builder builder = UpdatePhoneNumberRequest.newBuilder().setLanguage("en");
+    UpdatePhoneNumberRequest first = builder.build();
+    builder.setTimezone("America/Montreal").setDescription("Changed");
+    assertEquals(
+        JsonParser.parseString(
+            "{\"org_id\":\"o\",\"update\":{\"general_settings\":{\"language\":{\"value\":\"en\"}}}}"),
+        JsonParser.parseString(first.toJson("o")));
+  }
+
+  @Test
   void theUpdateRefusesBeforeSendingWhatCantBeRight() {
     UpdatePhoneNumberRequest.Builder builder = UpdatePhoneNumberRequest.newBuilder();
     assertThrows(NullPointerException.class, () -> builder.setDescription(null));
@@ -450,6 +491,14 @@ class PhoneNumbersTest {
     assertEquals(59, TimeInterval.of(0, 0, 23, 59).getEndMinutes());
     assertThrows(IllegalArgumentException.class, () -> Holiday.fixed("Day", 2L, 2L, IncomingCalls.hangup()));
     assertThrows(NullPointerException.class, () -> ScheduleUpdate.newBuilder().setMonday((TimeInterval) null));
+    assertThrows(NullPointerException.class, () -> Holiday.fixed(null, 1L, 2L, IncomingCalls.hangup()));
+    assertThrows(NullPointerException.class, () -> Holiday.fixed("Day", 1L, 2L, null));
+    assertThrows(
+        NullPointerException.class,
+        () -> ValidateEmergencyAddressRequest.newBuilder(address()).setPhoneNumberE164(null));
+    assertThrows(
+        NullPointerException.class,
+        () -> ValidateEmergencyAddressRequest.newBuilder(address()).setJurisdiction(null));
   }
 
   @Test

@@ -115,8 +115,8 @@ public final class PhoneNumbers {
    * stays as it is.
    *
    * @return the phone number, as changed
-   * @throws io.ubik.NotFoundException when the phone number or a destination doesn't exist in this
-   *     organization (the message names the field), or when a changed emergency address is
+   * @throws io.ubik.NotFoundException when the phone number doesn't exist in this organization
+   *     (empty message body), when a destination doesn't (the message names the field), or when a changed emergency address is
    *     registered and the organization doesn't exist
    * @throws io.ubik.PermissionDeniedException when the key lacks "Phone numbers: Read / Write"
    * @throws UBIKException with status 400 and the reason (or the emergency service provider's

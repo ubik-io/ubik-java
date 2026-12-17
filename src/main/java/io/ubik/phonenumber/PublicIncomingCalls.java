@@ -18,7 +18,12 @@ package io.ubik.phonenumber;
 
 import com.google.gson.annotations.SerializedName;
 
-/** Where a call goes. Exactly one of the extension, the phone number and the virtual receptionist is set, by the destination type; none for HANGUP. */
+/**
+ * Where a call goes. The destination type says which of the extension, the
+ * phone number and the virtual receptionist is set; none for HANGUP. That one
+ * is null too when the destination was removed: the phone number hangs up
+ * instead, shortly after.
+ */
 public final class PublicIncomingCalls {
 
   @SerializedName("destination_type")
