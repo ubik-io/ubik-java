@@ -21,6 +21,7 @@ import io.ubik.cdr.Recordings;
 import io.ubik.internal.TokenSource;
 import io.ubik.internal.Transport;
 import io.ubik.org.Org;
+import io.ubik.phone.Phones;
 import io.ubik.phonenumber.PhoneNumbers;
 import io.ubik.user.Users;
 import java.net.http.HttpClient;
@@ -42,6 +43,7 @@ public final class UBIK {
   private final Org org;
   private final Users users;
   private final PhoneNumbers phoneNumbers;
+  private final Phones phones;
 
   UBIK(UBIKOptions options) {
     this.options = options;
@@ -72,6 +74,7 @@ public final class UBIK {
     this.org = new Org(transport);
     this.users = new Users(transport);
     this.phoneNumbers = new PhoneNumbers(transport);
+    this.phones = new Phones(transport);
   }
 
   /** The CDRs of the organization: one record per call. */
@@ -97,6 +100,11 @@ public final class UBIK {
   /** The phone numbers of your organization. */
   public PhoneNumbers phoneNumbers() {
     return phoneNumbers;
+  }
+
+  /** The phones of your organization. */
+  public Phones phones() {
+    return phones;
   }
 
   /** The options this client was created with. */

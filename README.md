@@ -224,6 +224,35 @@ client.phoneNumbers().remove(phoneNumberId); // can't be undone
 
 Every API key can read the phone numbers and check an address. Updating and removing need the right "Phone numbers: Read / Write". A refused address is an answer (`getValid()` false, with the provider's message and suggestion), not an error. Removing your organization's last active or pending phone number is refused with a 409.
 
+### Phones
+
+```java
+// Search, or every phone by description; here the phones without a user.
+PublicListPhoneResponse found = client.phones().search("front desk");
+ListPhoneRequest withoutUser = ListPhoneRequest.newBuilder()
+    .setUserId(Operator.EQUAL, "")
+    .build();
+for (PublicGetPhoneResponse phone : client.phones().list(withoutUser).iterateAll()) {
+  String description = phone.getDescription();
+}
+
+// Add a SIP phone, then give it a user and caller IDs: only the settings set change.
+String phoneId = client.phones().add(AddPhoneRequest.newBuilder("Front desk").build())
+    .getPhone().getId();
+PublicGetPhoneResponse updated = client.phones().update(phoneId,
+    UpdatePhoneRequest.newBuilder()
+        .setUserId(userId)
+        .setInternalCallerId(ApiCallerId.of("Front desk", "201"))
+        .setExternalCallerId(ApiCallerId.anonymous())
+        .setCallRecordingSettings(CallRecordingSettings.of(true, true))
+        .build());
+
+client.phones().update(phoneId, UpdatePhoneRequest.newBuilder().removeUser().removeAddress().build());
+client.phones().remove(phoneId); // with its SIP password; can't be undone
+```
+
+Every API key can read the phones. Adding, updating and removing need the right "Phones: Read / Write". Giving a phone another user, or removing its user, turns call recording off unless the same update sets it. Turning recording on for a phone without a user, or whose user lacks the call recording add-on, is refused with a 409.
+
 ### Receive webhooks
 
 Check each request with your webhook's signing secret, then read its event. Pass the body exactly as received:
