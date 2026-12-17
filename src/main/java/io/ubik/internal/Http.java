@@ -80,7 +80,7 @@ public final class Http {
 
   /** The length a success announces, or -1. */
   private static long contentLength(HttpResponse<?> response) {
-    if (response.statusCode() != 200) {
+    if (response.statusCode() < 200 || response.statusCode() > 299) {
       return -1;
     }
     try {
@@ -113,9 +113,9 @@ public final class Http {
     }
 
     /**
-     * The next bytes of the body, or null at its end. Only the time spent
-     * waiting here counts toward the timeout, not what the caller does with
-     * the bytes.
+     * The next bytes of the body, or null at its end. On Java 11 to 25, only
+     * the time spent waiting here counts toward the timeout, not what the
+     * caller does with the bytes.
      *
      * @throws IOException when the body is cut, or doesn't come within the timeout
      */

@@ -104,11 +104,14 @@ class HttpTest {
   /** Over HTTP/2, a server can end the stream early without an error. */
   @Test
   void anAnswerShorterThanAnnouncedIsCut() throws Exception {
-    PlayedClient client = new PlayedClient(true, "abcd");
-    client.contentLength = "100";
-    try (Http.Answer answer = Http.send(client, REQUEST, Duration.ofSeconds(5))) {
-      IOException e = assertThrows(IOException.class, answer::readText);
-      assertEquals("the answer was cut: 4 bytes of 100", e.getMessage());
+    for (int status : new int[] {200, 201}) {
+      PlayedClient client = new PlayedClient(true, "abcd");
+      client.status = status;
+      client.contentLength = "100";
+      try (Http.Answer answer = Http.send(client, REQUEST, Duration.ofSeconds(5))) {
+        IOException e = assertThrows(IOException.class, answer::readText);
+        assertEquals("the answer was cut: 4 bytes of 100", e.getMessage());
+      }
     }
   }
 
@@ -124,13 +127,25 @@ class HttpTest {
     assertEquals(1, client.cancelled);
   }
 
+  /** The interrupt can also come once the headers are in, before send returns. */
+  @Test
+  void anInterruptAfterTheHeadersCancelsTheAnswer() {
+    PlayedClient client = new PlayedClient(true, "a", "b");
+    client.interruptedAfterHeaders = true;
+    assertThrows(
+        InterruptedException.class, () -> Http.send(client, REQUEST, Duration.ofSeconds(5)));
+    assertEquals(1, client.cancelled);
+  }
+
   /** Gives these pieces as they are asked for, then the end, or nothing more. */
   private static final class PlayedClient extends HttpClient {
     private final boolean ends;
     private final String[] pieces;
     private int cancelled;
     private String contentLength;
+    private int status = 200;
     private boolean interrupted;
+    private boolean interruptedAfterHeaders;
     private Runnable lateAnswer;
 
     PlayedClient(boolean ends, String... pieces) {
@@ -145,7 +160,11 @@ class HttpTest {
         lateAnswer = () -> play(request, handler);
         throw new InterruptedException();
       }
-      return play(request, handler);
+      HttpResponse<T> response = play(request, handler);
+      if (interruptedAfterHeaders) {
+        throw new InterruptedException();
+      }
+      return response;
     }
 
     private <T> HttpResponse<T> play(HttpRequest request, HttpResponse.BodyHandler<T> handler) {
@@ -173,7 +192,7 @@ class HttpTest {
       return new HttpResponse<T>() {
         @Override
         public int statusCode() {
-          return 200;
+          return status;
         }
 
         @Override
