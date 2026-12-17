@@ -182,6 +182,48 @@ List<String> rights = julie.getScopeList();
 
 Every API key can read the organization and its users: no right to give. In a list filter, give emails in lowercase: the API compares them exactly. Several values in one filter are alternatives, so `NOT_EQUAL` with several values matches every user.
 
+### Phone numbers
+
+```java
+// Search by digits: the first 100 matches. Or every phone number, pending ones included.
+PublicListPhoneNumberResponse found = client.phoneNumbers().search("514");
+ListPhoneNumberRequest active = ListPhoneNumberRequest.newBuilder()
+    .setStatus(Operator.EQUAL, PhoneNumberStatus.ACTIVE)
+    .build();
+for (GetPhoneNumberResponse number : client.phoneNumbers().list(active).iterateAll()) {
+  String e164 = number.getPhoneNumberE164();
+}
+
+// Where calls go, business hours and holidays: only the parts set change.
+GetPhoneNumberResponse updated = client.phoneNumbers().update(phoneNumberId,
+    UpdatePhoneNumberRequest.newBuilder()
+        .setIncomingCallsOpen(IncomingCallsUpdate.extension(extensionId))
+        .setIncomingCallsClosed(IncomingCallsUpdate.ivr(ivrId))
+        .setBusinessHours(ScheduleUpdate.newBuilder()
+            .setMonday(TimeInterval.of(9, 0, 12, 0), TimeInterval.of(13, 0, 17, 0))
+            .setSunday() // closed all day
+            .build())
+        .setHolidays(List.of(Holiday.fixed("Christmas", startMilli, endMilli,
+            IncomingCalls.voicemail(extensionId))))
+        .build());
+
+// Check an emergency address before sending it.
+Address address = Address.newBuilder()
+    .setLine1("1 Example Street").setCity("Montreal").setZoneCode("QC")
+    .setPostalCode("H2X 1Y4").setCountryCode("CA")
+    .build();
+ValidateEmergencyAddressResponse answer = client.phoneNumbers().checkEmergencyAddress(
+    ValidateEmergencyAddressRequest.newBuilder(address).build());
+if (answer.getValid()) {
+  client.phoneNumbers().update(phoneNumberId,
+      UpdatePhoneNumberRequest.newBuilder().setEmergencyAddress(address).build());
+}
+
+client.phoneNumbers().remove(phoneNumberId); // can't be undone
+```
+
+Every API key can read the phone numbers and check an address. Updating and removing need the right "Phone numbers: Read / Write". A refused address is an answer (`getValid()` false, with the provider's message and suggestion), not an error. Removing your organization's last active or pending phone number is refused with a 409.
+
 ### Receive webhooks
 
 Check each request with your webhook's signing secret, then read its event. Pass the body exactly as received:
