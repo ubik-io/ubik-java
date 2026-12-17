@@ -44,6 +44,7 @@ final class StubServer implements AutoCloseable {
     final String body;
     /** The path as it was sent, still percent-encoded. */
     final String rawPath;
+    final String accept;
 
     Request(
         String method,
@@ -54,7 +55,8 @@ final class StubServer implements AutoCloseable {
         String userAgent,
         String requestId,
         String body,
-        String rawPath) {
+        String rawPath,
+        String accept) {
       this.method = method;
       this.path = path;
       this.query = query;
@@ -64,6 +66,7 @@ final class StubServer implements AutoCloseable {
       this.requestId = requestId;
       this.body = body;
       this.rawPath = rawPath;
+      this.accept = accept;
     }
   }
 
@@ -80,6 +83,7 @@ final class StubServer implements AutoCloseable {
   }
 
   private final Map<String, Deque<Response>> routes = new HashMap<>();
+  private final Map<String, Long> delays = new HashMap<>();
   private final HttpServer server;
   private final List<Request> requests = new ArrayList<>();
   private volatile int status = 200;
@@ -104,7 +108,8 @@ final class StubServer implements AutoCloseable {
                     exchange.getRequestHeaders().getFirst("User-Agent"),
                     exchange.getRequestHeaders().getFirst("UBIK-Req-Id"),
                     requestBody,
-                    exchange.getRequestURI().getRawPath()));
+                    exchange.getRequestURI().getRawPath(),
+                    exchange.getRequestHeaders().getFirst("Accept")));
           }
           Response response = null;
           synchronized (requests) {
@@ -115,6 +120,17 @@ final class StubServer implements AutoCloseable {
           }
           if (response == null) {
             response = new Response(status, contentType, body.getBytes(StandardCharsets.UTF_8));
+          }
+          Long delay;
+          synchronized (requests) {
+            delay = delays.get(exchange.getRequestURI().getPath());
+          }
+          if (delay != null) {
+            try {
+              Thread.sleep(delay);
+            } catch (InterruptedException e) {
+              Thread.currentThread().interrupt();
+            }
           }
           byte[] bytes = response.body;
           exchange.getResponseHeaders().set("Content-Type", response.contentType);
@@ -149,6 +165,13 @@ final class StubServer implements AutoCloseable {
   }
 
   /** Requests to this path, in order. */
+  /** Waits this long before answering each request to path. */
+  void delay(String path, long millis) {
+    synchronized (requests) {
+      delays.put(path, millis);
+    }
+  }
+
   List<Request> requests(String path) {
     List<Request> out = new ArrayList<>();
     for (Request request : requests()) {
