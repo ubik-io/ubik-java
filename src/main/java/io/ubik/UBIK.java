@@ -17,6 +17,7 @@
 package io.ubik;
 
 import io.ubik.audio.AudioFiles;
+import io.ubik.billingaccount.BillingAccount;
 import io.ubik.cdr.Cdrs;
 import io.ubik.cdr.Recordings;
 import io.ubik.contact.Contacts;
@@ -56,6 +57,7 @@ public final class UBIK {
   private final Moh moh;
   private final Contacts contacts;
   private final Faxes faxes;
+  private final BillingAccount billingAccount;
   private final FileStorage storage;
   private final AudioFiles audio;
 
@@ -94,6 +96,7 @@ public final class UBIK {
     this.moh = new Moh(transport);
     this.contacts = new Contacts(transport);
     this.faxes = new Faxes(transport);
+    this.billingAccount = new BillingAccount(transport);
     this.storage = new FileStorage(transport);
     this.audio = new AudioFiles(transport);
   }
@@ -151,6 +154,11 @@ public final class UBIK {
   /** Your organization's faxes, sent and received. */
   public Faxes faxes() {
     return faxes;
+  }
+
+  /** Your organization's billing account: its balance, its entries and the proofs of its payments. */
+  public BillingAccount billingAccount() {
+    return billingAccount;
   }
 
   /** The files of your organization: add, upload, follow, read and remove. */

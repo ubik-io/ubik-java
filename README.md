@@ -467,6 +467,36 @@ client.faxes().downloadPdf(faxId, Paths.get("fax.pdf"));
 
 The API key needs the right "Fax: Read". An API key can't send a fax. A received fax appears once it is fully received.
 
+### Billing account
+
+```java
+import io.ubik.billingaccount.*;
+import io.ubik.cdr.Operator;
+import java.nio.file.Paths;
+
+// The balance now: positive, your organization owes it; negative, it has that much credit.
+CustomerAccountResponse account = client.billingAccount().get();
+long balanceCents = account.getBalanceCents();
+long overdueCents = account.getOverdueCents();
+
+// The entries, the latest first: invoices, payments, credits, credit notes, cancellations.
+for (EntryResponse entry : client.billingAccount().listEntries(Language.EN).iterateAll()) {
+  long balanceAfterCents = entry.getBalanceAfterCents();
+}
+
+// The bank transfers and cheques, and the proof of one (a new link each time).
+Page<EntryResponse> payments = client.billingAccount().listEntries(Language.EN, ListEntriesRequest.newBuilder()
+    .setKind(Operator.EQUAL, CustomerKind.TRANSFER, CustomerKind.CHEQUE)
+    .build());
+EntryResponse payment = payments.getData().get(0);
+if (payment.getProof() != null) {
+  String file = payment.getProof().getKind() == ProofKind.CHEQUE ? "cheque.jpg" : "notice.pdf";
+  client.billingAccount().downloadPaymentProof(payment.getId(), Paths.get(file));
+}
+```
+
+The API key needs the right "Billing: Read". Amounts are in cents. A proof not ready yet answers 409: try again later.
+
 ### Receive webhooks
 
 Check each request with your webhook's signing secret, then read its event. Pass the body exactly as received:
