@@ -417,6 +417,14 @@ class FaxesTest {
   }
 
   @Test
+  void aLinkTheClientCantUseLeavesNoFile() throws Exception {
+    server.route(F1_DL, 200, "text/plain", "{\"download_url\":\"not a url\"}");
+    Path file = dir.resolve("fax.pdf");
+    assertThrows(RuntimeException.class, () -> client.faxes().downloadPdf("fax-1", file));
+    assertFalse(Files.exists(file));
+  }
+
+  @Test
   void aStorageRefusalLeavesNoFile() throws Exception {
     StubServer storage = new StubServer();
     try {

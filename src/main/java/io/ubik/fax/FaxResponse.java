@@ -153,7 +153,7 @@ public final class FaxResponse {
   }
 
   /**
-   * The person who sent it. null on a received fax, for a person who left the organization, and when the people can't be read in time: ask again later.
+   * The person who sent it. null on a received fax, for a person who left the organization, when the token lacks login:{org_id}:rw (never with this library, which asks for it), and when the people can't be read in time: ask again later.
    */
   public SentByUser getSentByUser() {
     return sentByUser;

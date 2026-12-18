@@ -118,7 +118,9 @@ public final class Faxes {
   }
 
   /**
-   * Saves the fax's PDF to a file, from a new link. The file is deleted when the download fails.
+   * Saves the fax's PDF to a file, replacing it when it exists, from a new link. The link is asked
+   * for first: when it is refused, an existing file is left as it was. When the download itself
+   * fails, the file is deleted.
    *
    * @throws io.ubik.NotFoundException when the fax isn't in the organization, or is a received
    *     fax not fully received yet
@@ -131,7 +133,7 @@ public final class Faxes {
     GetFaxDownloadResponse link = getPdfLink(id);
     try (OutputStream out = Files.newOutputStream(path)) {
       transport.download(link.getDownloadUrl(), out);
-    } catch (UBIKException e) {
+    } catch (RuntimeException e) { // a UBIKException, or a link the client can't use
       Files.deleteIfExists(path);
       throw e;
     }
