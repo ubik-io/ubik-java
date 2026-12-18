@@ -97,10 +97,10 @@ public final class MohExamples {
     return files;
   }
 
-  public static void downloadSystem(UBIK client, Path folder) throws IOException {
+  public static void downloadSystem(UBIK client, Path file) throws IOException {
     // [START moh-system-download]
-    // A WAV of 9 to 22 MB.
-    client.moh().downloadSystemAudio(SystemAudioFileId.JAZZ, folder.resolve("jazz.wav"));
+    // file: where to write the WAV (9 to 22 MB), for example Paths.get("jazz.wav"); replaced when it exists.
+    client.moh().downloadSystemAudio(SystemAudioFileId.JAZZ, file);
     // [END moh-system-download]
   }
 }

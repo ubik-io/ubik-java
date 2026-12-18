@@ -74,9 +74,80 @@ class TelephonyExamplesTest {
     client = CdrsTest.newClient(server);
   }
 
+  /** A new test server and client, so each example's requests are counted alone. */
+  private void fresh() {
+    tearDown();
+    try {
+      setUp();
+    } catch (Exception e) {
+      throw new AssertionError(e);
+    }
+  }
+
   @AfterEach
   void tearDown() {
     server.close();
+  }
+
+  /** Each id's region, as the developer site shows it. */
+  private static final Map<String, String> REGIONS = regions();
+
+  private static Map<String, String> regions() {
+    Map<String, String> regions = new java.util.HashMap<>();
+    java.util.regex.Pattern region =
+        java.util.regex.Pattern.compile("// \\[START ([a-z-]+)\\](.*?)// \\[END \\1\\]", java.util.regex.Pattern.DOTALL);
+    try (java.util.stream.Stream<Path> files = Files.walk(Path.of("src/examples/java"))) {
+      for (Path file : (Iterable<Path>) files.filter(p -> p.toString().endsWith(".java"))::iterator) {
+        java.util.regex.Matcher m = region.matcher(Files.readString(file));
+        while (m.find()) {
+          regions.put(m.group(1), m.group(2));
+        }
+      }
+    } catch (java.io.IOException e) {
+      throw new java.io.UncheckedIOException(e);
+    }
+    return regions;
+  }
+
+  /** The call the region of id must show: the service and the method of its page's route. */
+  private static String call(String id) {
+    String[][] services = {
+      {"cdr-quality-page", "cdrs().getQualityPage("}, {"cdr-quality", "cdrs().getQuality("},
+      {"recording-get", "recordings().get("}, {"cdr-totals", "cdrs().getTotals("},
+      {"cdr-outbound-totals", "cdrs().getOutboundTotals("},
+      {"moh-system-list", "moh().listSystemAudio("}, {"moh-system-download", "moh().downloadSystemAudio("},
+      {"phone-number-check-emergency-address", "phoneNumbers().checkEmergencyAddress("},
+      {"org-get", "org().get("},
+    };
+    for (String[] s : services) {
+      if (s[0].equals(id)) {
+        return "client." + s[1];
+      }
+    }
+    String[][] prefixes = {
+      {"extension-", "extensions()"}, {"ivr-", "ivr()"}, {"moh-", "moh()"},
+      {"phone-number-", "phoneNumbers()"}, {"phone-", "phones()"}, {"user-", "users()"},
+    };
+    for (String[] p : prefixes) {
+      if (id.startsWith(p[0])) {
+        return "client." + p[1] + "." + id.substring(p[0].length()) + "(";
+      }
+    }
+    throw new AssertionError("no call for " + id);
+  }
+
+  @Test
+  void eachRegionShowsTheCallOfItsPage() {
+    for (String id : IDS) {
+      String region = REGIONS.get(id);
+      assertTrue(region != null, id + " has a region");
+      assertTrue(region.contains(call(id)), id + " shows " + call(id));
+      for (String other : IDS) {
+        if (!other.equals(id) && !call(other).startsWith(call(id).substring(0, call(id).length() - 1))) {
+          assertTrue(!region.contains(call(other)), id + " also shows " + call(other));
+        }
+      }
+    }
   }
 
   /** Answers path with the operation's first success and its JSON example (none: an empty body). */
@@ -109,14 +180,21 @@ class TelephonyExamplesTest {
 
   /** The example sent exactly one request to path, with this method, and the file accepts it. */
   private void sent(PublicOpenAPI file, String method, String path) {
-    List<StubServer.Request> requests = server.requests(path);
-    assertEquals(1, requests.size(), method + " " + path);
+    List<StubServer.Request> requests = new java.util.ArrayList<>();
+    for (StubServer.Request request : server.requests()) {
+      if (!request.path.equals(CdrsTest.TOKEN_PATH)) {
+        requests.add(request);
+      }
+    }
+    assertEquals(1, requests.size(), method + " " + path + ": one request, to this route only");
     StubServer.Request request = requests.get(0);
+    assertEquals(path, request.path);
     assertEquals(method, request.method);
     file.assertValidRequest(request.method, request.path, request.query, request.contentType, request.body);
   }
 
   private void check(PublicOpenAPI file, String method, String template, String path, Runnable example) {
+    fresh();
     answer(file, method, template, path);
     example.run();
     sent(file, method, path);
@@ -173,8 +251,9 @@ class TelephonyExamplesTest {
     check(f, "DELETE", one, "/api/v1/moh/class/moh-3", () -> MohExamples.remove(client, "moh-3"));
     check(f, "GET", "/api/v1/moh/system-audio", "/api/v1/moh/system-audio", () -> MohExamples.listSystem(client));
 
+    fresh();
     server.route("/api/v1/moh/system-audio/JAZZ", 200, "audio/wav", "invented wav".getBytes());
-    MohExamples.downloadSystem(client, dir);
+    MohExamples.downloadSystem(client, dir.resolve("jazz.wav"));
     sent(f, "GET", "/api/v1/moh/system-audio/JAZZ");
     assertEquals("invented wav", Files.readString(dir.resolve("jazz.wav")));
   }

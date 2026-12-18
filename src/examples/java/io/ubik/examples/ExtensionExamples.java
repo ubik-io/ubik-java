@@ -59,8 +59,11 @@ public final class ExtensionExamples {
   public static GetExtensionResponse add(UBIK client) {
     // [START extension-add]
     // Open all week, no phone, its own voicemail: change the rest with update().
+    String voicemailPassword = "4321";
     GetExtensionResponse extension = client.extensions().add(
-        AddExtensionRequest.newBuilder("Sales", "4321", "America/Montreal").setNumber(200).build());
+        AddExtensionRequest.newBuilder("Sales", voicemailPassword, "America/Montreal")
+            .setNumber(200)
+            .build());
     String extensionId = extension.getId();
     // [END extension-add]
     System.out.println(extensionId);

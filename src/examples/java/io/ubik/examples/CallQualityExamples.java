@@ -33,7 +33,8 @@ public final class CallQualityExamples {
     Quality quality = client.cdrs().getQuality(cdrId);
     if (quality.getState() == QualityState.AVAILABLE) {
       for (QualityLeg leg : quality.getLegs()) {
-        System.out.println(leg.getLegId() + ": " + leg.getLossPercent() + " % lost");
+        Double lossPercent = leg.getLossPercent(); // null when the leg has no summary
+        System.out.println(leg.getLegId() + ": " + (lossPercent == null ? "not measured" : lossPercent + " % lost"));
       }
     }
     // [END cdr-quality]
@@ -45,7 +46,10 @@ public final class CallQualityExamples {
     // Page 0 of the leg's graph, in slices of 1000 ms.
     QualityPage page = client.cdrs().getQualityPage(cdrId, legId, 0, 1000);
     for (QualityBucket bucket : page.getBuckets()) {
-      System.out.println(bucket.getStartTimestampMilli() + ": " + bucket.getNetworkMilli() + " ms");
+      Double networkMilli = bucket.getNetworkMilli(); // null when the slice couldn't measure it
+      if (networkMilli != null) {
+        System.out.println(bucket.getStartTimestampMilli() + ": " + networkMilli + " ms");
+      }
     }
     // [END cdr-quality-page]
     return page;
