@@ -18,6 +18,7 @@ package io.ubik;
 
 import io.ubik.audio.AudioFiles;
 import io.ubik.billingaccount.BillingAccount;
+import io.ubik.billingcontact.BillingContacts;
 import io.ubik.cdr.Cdrs;
 import io.ubik.cdr.Recordings;
 import io.ubik.contact.Contacts;
@@ -62,6 +63,7 @@ public final class UBIK {
   private final BillingAccount billingAccount;
   private final Invoices invoices;
   private final Payments payments;
+  private final BillingContacts billingContacts;
   private final FileStorage storage;
   private final AudioFiles audio;
 
@@ -103,6 +105,7 @@ public final class UBIK {
     this.billingAccount = new BillingAccount(transport);
     this.invoices = new Invoices(transport);
     this.payments = new Payments(transport);
+    this.billingContacts = new BillingContacts(transport);
     this.storage = new FileStorage(transport);
     this.audio = new AudioFiles(transport);
   }
@@ -175,6 +178,11 @@ public final class UBIK {
   /** Your organization's payments: card payments needing attention, receipts and payment methods. */
   public Payments payments() {
     return payments;
+  }
+
+  /** Your organization's billing contacts: the email addresses that receive its billing emails. */
+  public BillingContacts billingContacts() {
+    return billingContacts;
   }
 
   /** The files of your organization: add, upload, follow, read and remove. */

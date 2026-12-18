@@ -552,6 +552,26 @@ for (PaymentMethodResponse method : client.payments().listPaymentMethods().itera
 
 The API key needs the right "Billing: Read". Amounts are in cents. A receipt PDF still being made answers 409: try again in a few moments. Some older card receipts have no payment id yet, and their PDF can't be downloaded with this API.
 
+### Billing contacts
+
+```java
+import io.ubik.billingcontact.*;
+
+// Who receives the billing emails (invoices, receipts, payment reminders), and in which language.
+ContactResponse current = client.billingContacts().get();
+for (Contact contact : current.getContactList()) {
+  String email = contact.getEmail();
+  Language language = contact.getLanguage();
+}
+
+// Replace the WHOLE list: a contact you don't send is removed. 1 to 10 different emails.
+ContactResponse saved = client.billingContacts().replace(
+    Contact.of("accounting@example.com", Language.EN),
+    Contact.of("comptabilite@example.com", Language.FR));
+```
+
+Reading needs the right "Billing: Read"; replacing needs "Billing: Read / Write". UBIK saves each email trimmed and in lowercase, and keeps an email sent twice once. A list it refuses answers 400 with the problem named, and nothing is saved. Your organization's administrators get an email when the list changes.
+
 ### Receive webhooks
 
 Check each request with your webhook's signing secret, then read its event. Pass the body exactly as received:
