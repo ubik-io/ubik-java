@@ -223,6 +223,15 @@ class RecordingsTest {
   }
 
   @Test
+  void aLinkTheClientCantUseLeavesNoFile() throws Exception {
+    server.route(MIXDOWN, 200, "application/json", "{\"download_url\":\"not a url\"}");
+    Path file = dir.resolve("call.mp3");
+    assertThrows(
+        RuntimeException.class, () -> client.recordings().downloadMixdownFile("cdr-1", "file-1", file));
+    assertFalse(Files.exists(file));
+  }
+
+  @Test
   void eachPublishedConflictBecomesItsException() {
     String[][] cases = {
       {"recording_complete", "RECORDING_COMPLETE", "ready"},
