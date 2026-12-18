@@ -45,6 +45,8 @@ final class StubServer implements AutoCloseable {
     /** The path as it was sent, still percent-encoded. */
     final String rawPath;
     final String accept;
+    /** Every header, by name in lower case: its first value. */
+    final java.util.Map<String, String> headers = new java.util.HashMap<>();
 
     Request(
         String method,
@@ -110,6 +112,9 @@ final class StubServer implements AutoCloseable {
                     requestBody,
                     exchange.getRequestURI().getRawPath(),
                     exchange.getRequestHeaders().getFirst("Accept")));
+            Request recorded = requests.get(requests.size() - 1);
+            exchange.getRequestHeaders()
+                .forEach((name, values) -> recorded.headers.put(name.toLowerCase(java.util.Locale.ROOT), values.get(0)));
           }
           Response response = null;
           synchronized (requests) {
