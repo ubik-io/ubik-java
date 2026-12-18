@@ -111,8 +111,9 @@ public final class FileStorage {
    * Removes a DONE file: its content is erased and its status becomes
    * DELETED.
    *
-   * @throws io.ubik.NotFoundException when the file isn't in the organization
-   * @throws io.ubik.UBIKException 400 when the file isn't DONE
+   * @throws io.ubik.NotFoundException when the file isn't in the organization,
+   *     isn't DONE, or wasn't added by you and the API key holds none of the
+   *     scopes of its share list
    */
   public void remove(String id) {
     String orgId = transport.getOrgId();
