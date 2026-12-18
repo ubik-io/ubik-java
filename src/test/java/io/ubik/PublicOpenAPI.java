@@ -54,6 +54,7 @@ public final class PublicOpenAPI {
   static final PublicOpenAPI CONTACTS = new PublicOpenAPI("/openapi/contacts.yaml");
   static final PublicOpenAPI FAX = new PublicOpenAPI("/openapi/fax.yaml");
   static final PublicOpenAPI BILLING_ACCOUNT = new PublicOpenAPI("/openapi/billing-account.yaml");
+  static final PublicOpenAPI BILLING_CONTACTS = new PublicOpenAPI("/openapi/billing-contacts.yaml");
   static final PublicOpenAPI BILLING_INVOICES = new PublicOpenAPI("/openapi/billing-invoices.yaml");
   static final PublicOpenAPI BILLING_PAYMENTS = new PublicOpenAPI("/openapi/billing-payments.yaml");
 
