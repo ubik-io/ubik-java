@@ -43,6 +43,7 @@ public final class Contact {
    * @param email the email address, at most 254 bytes in UTF-8 (254 characters without accents);
    *     UBIK saves it trimmed and in lowercase
    * @param language the language of its billing emails, FR or EN
+   * @throws NullPointerException for a null email or language
    * @throws IllegalArgumentException for UNRECOGNIZED
    */
   public static Contact of(String email, Language language) {
