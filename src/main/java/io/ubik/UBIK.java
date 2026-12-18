@@ -23,6 +23,7 @@ import io.ubik.cdr.Recordings;
 import io.ubik.contact.Contacts;
 import io.ubik.extension.Extensions;
 import io.ubik.fax.Faxes;
+import io.ubik.invoice.Invoices;
 import io.ubik.ivr.Ivr;
 import io.ubik.moh.Moh;
 import io.ubik.internal.TokenSource;
@@ -58,6 +59,7 @@ public final class UBIK {
   private final Contacts contacts;
   private final Faxes faxes;
   private final BillingAccount billingAccount;
+  private final Invoices invoices;
   private final FileStorage storage;
   private final AudioFiles audio;
 
@@ -97,6 +99,7 @@ public final class UBIK {
     this.contacts = new Contacts(transport);
     this.faxes = new Faxes(transport);
     this.billingAccount = new BillingAccount(transport);
+    this.invoices = new Invoices(transport);
     this.storage = new FileStorage(transport);
     this.audio = new AudioFiles(transport);
   }
@@ -159,6 +162,11 @@ public final class UBIK {
   /** Your organization's billing account: its balance, its entries and the proofs of its payments. */
   public BillingAccount billingAccount() {
     return billingAccount;
+  }
+
+  /** Your organization's invoices, their PDFs and credit notes, and what billing costs. */
+  public Invoices invoices() {
+    return invoices;
   }
 
   /** The files of your organization: add, upload, follow, read and remove. */
