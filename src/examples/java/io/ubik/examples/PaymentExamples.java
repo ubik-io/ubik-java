@@ -23,6 +23,7 @@ import io.ubik.payment.Language;
 import io.ubik.payment.ListedReceipt;
 import io.ubik.payment.PaymentMethodResponse;
 import io.ubik.payment.PaymentState;
+import io.ubik.payment.ReceiptStatus;
 
 /** The payments, receipts and payment methods, for the reference pages. */
 public final class PaymentExamples {
@@ -31,10 +32,12 @@ public final class PaymentExamples {
 
   public static PaymentState state(UBIK client) {
     // [START billing-payment-state]
-    // Whether a card payment needs attention: a declined charge, or one the bank is still processing.
+    // Whether a card payment needs attention: a charge declined or waiting for the cardholder's
+    // authentication, or one the bank is still processing.
     PaymentState state = client.payments().getState();
     if (state.getDeclinedCharge() != null) {
-      System.out.println("declined: " + state.getDeclinedCharge().getDeclineCode());
+      String code = state.getDeclinedCharge().getDeclineCode(); // e.g. insufficient_funds, authentication_required
+      System.out.println("needs attention: " + (code.isEmpty() ? "no code given" : code));
     }
     if (state.getProcessingCharge() != null) {
       System.out.println("the bank is still processing a payment");
@@ -45,9 +48,11 @@ public final class PaymentExamples {
 
   public static void listReceipts(UBIK client) {
     // [START billing-receipt-list]
-    // The pages are fetched as you go.
+    // Language.EN: the language of the receipts' PDFs. The pages are fetched as you go.
     for (ListedReceipt receipt : client.payments().listReceipts(Language.EN).iterateAll()) {
-      System.out.println(receipt.getReceiptNumber() + " " + receipt.getStatus() + " " + receipt.getEntryId());
+      // DONE: its PDF is ready. Some older card receipts have no entry id, and no PDF through the API.
+      boolean pdfReady = receipt.getStatus() == ReceiptStatus.DONE && !receipt.getEntryId().isEmpty();
+      System.out.println(receipt.getReceiptNumber() + (pdfReady ? ": PDF ready" : ": no PDF yet"));
     }
     // [END billing-receipt-list]
   }

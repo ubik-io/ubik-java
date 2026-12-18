@@ -30,6 +30,7 @@ import io.ubik.invoice.InvoiceSummary;
 import io.ubik.invoice.Language;
 import io.ubik.invoice.ListInvoiceRequest;
 import io.ubik.invoice.Rate;
+import io.ubik.invoice.RecurringRate;
 
 /** The invoices, rates and billing periods, for the reference pages. */
 public final class InvoiceExamples {
@@ -82,7 +83,8 @@ public final class InvoiceExamples {
   public static DocumentDownload creditNotePdfLink(UBIK client, String invoiceId, String creditNoteId) {
     // [START billing-credit-note-pdf-link]
     // The two ids come from the credit note's entry in client.billingAccount().listEntries().
-    // A short-lived link: ask for a new one each time.
+    // A short-lived link: ask for a new one each time. A PDF still being made answers 409: try
+    // again in a few moments.
     DocumentDownload link = client.invoices().getCreditNotePdfLink(invoiceId, creditNoteId, Language.EN);
     System.out.println(link.getDownloadUrl());
     // [END billing-credit-note-pdf-link]
@@ -91,10 +93,14 @@ public final class InvoiceExamples {
 
   public static Rate rate(UBIK client) {
     // [START billing-rate-get]
-    // Your organization's price for one charge, before taxes, in cents.
+    // Your organization's price for one charge, before taxes, in cents. USER is the charge for each
+    // user; the others include BASE_FEE, PHONE_NUMBER, CALL_RECORDING and FAX. The rate is in one
+    // of three lists, by its kind: recurring, per unit or metered.
     Rate rate = client.invoices().getRate("USER");
-    System.out.println(rate.getRecurring().get(0).getAmountCents() + " " + rate.getCurrency()
-        + " every " + rate.getBillingPeriodDays() + " days");
+    for (RecurringRate recurring : rate.getRecurring()) {
+      System.out.println(recurring.getCode() + ": " + recurring.getAmountCents() + " " + rate.getCurrency()
+          + " every " + rate.getBillingPeriodDays() + " days");
+    }
     // [END billing-rate-get]
     return rate;
   }
@@ -121,10 +127,13 @@ public final class InvoiceExamples {
 
   public static CostHistoryResponse costHistory(UBIK client) {
     // [START billing-cost-history-get]
-    // 12 billing periods, oldest first: what each invoice billed, by kind of charge.
+    // Up to 12 billing periods, oldest first, in cents: INVOICED periods give what their invoice
+    // billed, by kind of charge; FORECAST periods after them repeat the latest invoice's total.
     CostHistoryResponse history = client.invoices().getCostHistory();
     for (CostPeriod period : history.getPeriods()) {
-      System.out.println(period.getPeriodStartTimestampMilli() + " " + period.getKind() + " " + period.getTotalCents());
+      System.out.println(period.getPeriodStartTimestampMilli() + " " + period.getKind()
+          + ": users " + period.getUsersCents() + ", calls " + period.getCallsCents()
+          + ", total " + period.getTotalCents());
     }
     // [END billing-cost-history-get]
     return history;

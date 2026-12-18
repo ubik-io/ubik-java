@@ -39,8 +39,8 @@ public final class BillingAccountExamples {
 
   public static void listEntries(UBIK client) {
     // [START billing-entry-list]
-    // The latest first: invoices, payments, credits, credit notes, cancellations.
-    // The pages are fetched as you go.
+    // The latest first: invoices, payments, credits, credit notes, cancellations. Language.EN: the
+    // language of the receipts' status. The pages are fetched as you go.
     for (EntryResponse entry : client.billingAccount().listEntries(Language.EN).iterateAll()) {
       System.out.println(entry.getKind() + " " + entry.getAmountCents() + " -> " + entry.getBalanceAfterCents());
     }

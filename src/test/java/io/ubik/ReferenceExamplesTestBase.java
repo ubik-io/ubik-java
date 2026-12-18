@@ -117,7 +117,7 @@ abstract class ReferenceExamplesTestBase {
       region = region.replaceAll("//[^\n]*", "");
       assertTrue(region.contains(call(id)), id + " shows " + call(id));
       for (String other : ids()) {
-        if (!other.equals(id) && !mayAlsoShow(id, other) && !call(other).startsWith(call(id).substring(0, call(id).length() - 1))) {
+        if (!other.equals(id) && !mayAlsoShow(id, other) && !call(other).equals(call(id))) {
           assertTrue(!region.contains(call(other)), id + " also shows " + call(other));
         }
       }
