@@ -17,12 +17,7 @@
 package io.ubik;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.swagger.v3.oas.models.Operation;
-import io.swagger.v3.oas.models.PathItem;
-import io.swagger.v3.oas.models.media.MediaType;
-import io.swagger.v3.oas.models.responses.ApiResponse;
 import io.ubik.examples.CallQualityExamples;
 import io.ubik.examples.CallTotalsExamples;
 import io.ubik.examples.ExtensionExamples;
@@ -34,20 +29,15 @@ import io.ubik.examples.PhoneNumberExamples;
 import io.ubik.examples.RecordingExamples;
 import io.ubik.examples.UserExamples;
 import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.List;
-import java.util.Map;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
 
 /**
  * The reference pages' examples for call history, extensions, virtual receptionists, music on
  * hold, phone numbers, phones, the organization and its users: each one runs against the test
  * server, which answers with the published OpenAPI example, and sends a request the file accepts.
  */
-class TelephonyExamplesTest {
+class TelephonyExamplesTest extends ReferenceExamplesTestBase {
 
   static final List<String> IDS =
       List.of(
@@ -60,57 +50,13 @@ class TelephonyExamplesTest {
           "phone-search", "phone-list", "phone-get", "phone-add", "phone-update", "phone-remove",
           "org-get", "user-search", "user-list", "user-get");
 
-  @TempDir Path dir;
-
-  private StubServer server;
-  private UBIK client;
-
-  @BeforeEach
-  void setUp() throws Exception {
-    server = new StubServer();
-    server.route(
-        CdrsTest.TOKEN_PATH, 200, "text/plain",
-        PublicOpenAPI.AUTH.postResponseExample(CdrsTest.TOKEN_PATH, "200", null));
-    client = CdrsTest.newClient(server);
+  @Override
+  List<String> ids() {
+    return IDS;
   }
 
-  /** A new test server and client, so each example's requests are counted alone. */
-  private void fresh() {
-    tearDown();
-    try {
-      setUp();
-    } catch (Exception e) {
-      throw new AssertionError(e);
-    }
-  }
-
-  @AfterEach
-  void tearDown() {
-    server.close();
-  }
-
-  /** Each id's region, as the developer site shows it. */
-  private static final Map<String, String> REGIONS = regions();
-
-  private static Map<String, String> regions() {
-    Map<String, String> regions = new java.util.HashMap<>();
-    java.util.regex.Pattern region =
-        java.util.regex.Pattern.compile("// \\[START ([a-z-]+)\\](.*?)// \\[END \\1\\]", java.util.regex.Pattern.DOTALL);
-    try (java.util.stream.Stream<Path> files = Files.walk(Path.of("src/examples/java"))) {
-      for (Path file : (Iterable<Path>) files.filter(p -> p.toString().endsWith(".java"))::iterator) {
-        java.util.regex.Matcher m = region.matcher(Files.readString(file));
-        while (m.find()) {
-          regions.put(m.group(1), m.group(2));
-        }
-      }
-    } catch (java.io.IOException e) {
-      throw new java.io.UncheckedIOException(e);
-    }
-    return regions;
-  }
-
-  /** The call the region of id must show: the service and the method of its page's route. */
-  private static String call(String id) {
+  @Override
+  String call(String id) {
     String[][] services = {
       {"cdr-quality-page", "cdrs().getQualityPage("}, {"cdr-quality", "cdrs().getQuality("},
       {"recording-get", "recordings().get("}, {"cdr-totals", "cdrs().getTotals("},
@@ -136,69 +82,6 @@ class TelephonyExamplesTest {
     throw new AssertionError("no call for " + id);
   }
 
-  @Test
-  void eachRegionShowsTheCallOfItsPage() {
-    for (String id : IDS) {
-      String region = REGIONS.get(id);
-      assertTrue(region != null, id + " has a region");
-      assertTrue(region.contains(call(id)), id + " shows " + call(id));
-      for (String other : IDS) {
-        if (!other.equals(id) && !call(other).startsWith(call(id).substring(0, call(id).length() - 1))) {
-          assertTrue(!region.contains(call(other)), id + " also shows " + call(other));
-        }
-      }
-    }
-  }
-
-  /** Answers path with the operation's first success and its JSON example (none: an empty body). */
-  private void answer(PublicOpenAPI file, String method, String template, String path) {
-    Operation operation = operation(file, method, template);
-    for (Map.Entry<String, ApiResponse> entry : operation.getResponses().entrySet()) {
-      if (!entry.getKey().startsWith("2")) {
-        continue;
-      }
-      ApiResponse response = entry.getValue();
-      MediaType json = response.getContent() == null ? null : response.getContent().get("application/json");
-      String body = "";
-      if (json != null && json.getExample() != null) {
-        body = file.responseExample(method, template, entry.getKey(), "application/json", null);
-      } else if (json != null && json.getExamples() != null && !json.getExamples().isEmpty()) {
-        String first = json.getExamples().keySet().iterator().next();
-        body = file.responseExample(method, template, entry.getKey(), "application/json", first);
-      }
-      server.route(path, Integer.parseInt(entry.getKey()), "text/plain", body);
-      return;
-    }
-    throw new AssertionError("no success for " + method + " " + template);
-  }
-
-  private static Operation operation(PublicOpenAPI file, String method, String template) {
-    PathItem item = file.model().getPaths().get(template);
-    assertTrue(item != null, template + " is in the file");
-    return item.readOperationsMap().get(PathItem.HttpMethod.valueOf(method));
-  }
-
-  /** The example sent exactly one request to path, with this method, and the file accepts it. */
-  private void sent(PublicOpenAPI file, String method, String path) {
-    List<StubServer.Request> requests = new java.util.ArrayList<>();
-    for (StubServer.Request request : server.requests()) {
-      if (!request.path.equals(CdrsTest.TOKEN_PATH)) {
-        requests.add(request);
-      }
-    }
-    assertEquals(1, requests.size(), method + " " + path + ": one request, to this route only");
-    StubServer.Request request = requests.get(0);
-    assertEquals(path, request.path);
-    assertEquals(method, request.method);
-    file.assertValidRequest(request.method, request.path, request.query, request.contentType, request.body);
-  }
-
-  private void check(PublicOpenAPI file, String method, String template, String path, Runnable example) {
-    fresh();
-    answer(file, method, template, path);
-    example.run();
-    sent(file, method, path);
-  }
 
   @Test
   void callHistory() {

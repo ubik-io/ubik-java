@@ -76,6 +76,7 @@ class ExamplesTest {
                 "channel-download", "mixdown-download", "channel-link", "mixdown-link",
                 "webhook-verify", "webhook-test-event", "errors"));
     ids.addAll(TelephonyExamplesTest.IDS);
+    ids.addAll(ContactFileExamplesTest.IDS);
     return List.copyOf(ids);
   }
 
