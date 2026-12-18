@@ -123,8 +123,7 @@ public final class Invoices {
    * @throws io.ubik.NotFoundException when the invoice isn't the organization's or isn't issued
    *     yet
    * @throws UBIKException with status 409 when the PDF is still being made (try again in a few
-   *     moments); with status 500 also when its file was refused by its check, for good; for any
-   *     other refusal or a network error
+   *     moments); for any other refusal or a network error
    */
   public DocumentDownload getPdfLink(String id, Language language) {
     String lang = languageValue(language);
@@ -171,8 +170,7 @@ public final class Invoices {
    * @throws io.ubik.NotFoundException when the credit note isn't the organization's or isn't on
    *     that invoice
    * @throws UBIKException with status 409 when the PDF is still being made (try again in a few
-   *     moments); with status 500 also when its file was refused by its check, for good; for any
-   *     other refusal or a network error
+   *     moments); for any other refusal or a network error
    */
   public DocumentDownload getCreditNotePdfLink(String invoiceId, String creditNoteId, Language language) {
     String lang = languageValue(language);
@@ -220,7 +218,7 @@ public final class Invoices {
    * an empty period.
    *
    * @param timezone the time zone the days are cut in, a time zone database name such as
-   *     America/Toronto; the API answers 400 for a name it doesn't know, and for "Local"
+   *     America/Toronto; the API answers 400 for a name it doesn't know
    * @throws IllegalArgumentException before sending, when timezone is empty
    * @throws UBIKException with status 422 when the period can't be priced (your organization's
    *     billing address or a 9-1-1 address is missing or outside Canada); for any other refusal or a

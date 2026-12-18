@@ -581,7 +581,7 @@ class InvoicesTest {
   }
 
   @Test
-  void aRefusedPdfFileIsA500() {
+  void aServerErrorOnAPdfKeepsItsStatus() {
     server.route(PDF1, 500, "text/plain", "");
     server.route(CN1, 500, "text/plain", "");
     assertEquals(500, assertThrows(UBIKException.class, () -> client.invoices().getPdfLink("inv-1", Language.FR)).getStatusCode());
@@ -712,10 +712,10 @@ class InvoicesTest {
   void anUnknownTimezoneIsTheAPIs400() {
     String body = text("GET", PERIOD, "400");
     server.route(PERIOD, 400, "text/plain", body);
-    UBIKException e = assertThrows(UBIKException.class, () -> client.invoices().getCurrentPeriod("Local"));
+    UBIKException e = assertThrows(UBIKException.class, () -> client.invoices().getCurrentPeriod("Mars/Olympus"));
     assertEquals(400, e.getStatusCode());
     assertEquals("HTTP 400: " + body, e.getMessage());
-    assertEquals(ORG + "&timezone=Local", server.requests(PERIOD).get(0).query, "sent as given");
+    assertEquals(ORG + "&timezone=Mars%2FOlympus", server.requests(PERIOD).get(0).query, "sent as given");
   }
 
   @Test
