@@ -4,15 +4,13 @@ Java library for the UBIK API: call history and recordings, your organization an
 
 Its API can still change until version 1.0.
 
-This page describes the next version. For 0.2.0, the latest released, see [its own page](https://github.com/ubik-io/ubik-java/tree/v0.2.0).
-
 ## Install
 
 ```xml
 <dependency>
   <groupId>io.ubik</groupId>
   <artifactId>ubik-java</artifactId>
-  <version>0.2.0</version>
+  <version>0.3.0</version>
 </dependency>
 ```
 
