@@ -139,6 +139,21 @@ class ContactSubscriptionTest {
     }
   }
 
+  /**
+   * Pings until onReconnect comes. A close by the server reaches the client some time after
+   * Peer.close() returns; until then a message isn't the "next message" yet.
+   */
+  private void pingUntilOnReconnect(WsServer.Peer peer) throws Exception {
+    long end = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(WAIT);
+    for (int i = 0; System.nanoTime() < end; i++) {
+      pingAndWait(peer, "until-" + i);
+      if (recorder.reconnects.poll(100, TimeUnit.MILLISECONDS) != null) {
+        return;
+      }
+    }
+    throw new AssertionError("no onReconnect");
+  }
+
   // The opening and the notices
 
   @Test
@@ -278,14 +293,16 @@ class ContactSubscriptionTest {
       WsServer.Peer first = server.nextPeer(PATH, WAIT);
       first.send(reconnectSoon("{\"close_in_ms\":30000}"));
       WsServer.Peer second = server.nextPeer(PATH, WAIT);
+      pingAndWait(second, "switched");
       Thread.sleep(300);
       pingAndWait(first, "proof");
       first.close(); // long before the announced close: the server may have stopped sending
 
       assertNull(recorder.reconnects.poll(QUIET, TimeUnit.MILLISECONDS), "onReconnect waits for a message");
+      pingUntilOnReconnect(second);
       second.sendData(notice("n"));
-      assertEquals("reconnected", recorder.reconnects.poll(WAIT, TimeUnit.MILLISECONDS));
       assertEquals("n", recorder.nextId());
+      assertNull(recorder.reconnects.poll(QUIET, TimeUnit.MILLISECONDS), "called once");
       assertNull(server.nextPeer(PATH, QUIET), "the next socket goes on: no reconnection");
     }
   }
@@ -414,6 +431,7 @@ class ContactSubscriptionTest {
       WsServer.Peer second = server.nextPeer(PATH, WAIT);
       pingAndWait(second, "switched");
       first.close(); // early: the timer set for 800 ms + margin must not fire
+      pingUntilOnReconnect(second); // the client has handled the close: no retirement left
 
       second.send(reconnectSoon("{\"close_in_ms\":30000}"));
       assertNotNull(server.nextPeer(PATH, WAIT));
