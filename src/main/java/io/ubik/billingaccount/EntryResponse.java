@@ -207,7 +207,7 @@ public final class EntryResponse {
   }
 
   /**
-   * On a TRANSFER or a CHEQUE, how the money reached UBIK's bank account; UNSPECIFIED otherwise.
+   * On a TRANSFER or a CHEQUE, how the money reached UBIK's bank account; UNSPECIFIED otherwise, and on a payment UBIK recorded without its bank line.
    *
    * <p>CustomerLineType.UNRECOGNIZED for a value this library doesn't know; getLineTypeValue() gives it.
    */
