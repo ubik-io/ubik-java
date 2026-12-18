@@ -10,7 +10,7 @@ Its API can still change until version 1.0.
 <dependency>
   <groupId>io.ubik</groupId>
   <artifactId>ubik-java</artifactId>
-  <version>0.3.0</version>
+  <version>0.3.1</version>
 </dependency>
 ```
 
