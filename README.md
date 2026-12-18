@@ -1,6 +1,6 @@
 # ubik-java
 
-Java library for the UBIK API: CDRs, call recordings and webhooks.
+Java library for the UBIK API: call history and recordings, your organization and its users, phone numbers, phones, extensions, files and audio, virtual receptionists, music on hold, contacts, fax, billing, and webhooks.
 
 Its API can still change until version 1.0.
 

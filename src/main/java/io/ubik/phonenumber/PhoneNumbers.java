@@ -28,7 +28,10 @@ import java.util.Objects;
  * client.phoneNumbers()}.
  *
  * <p>Reading them and checking an emergency address need no right: every API
- * key can. Updating and removing need the right "Phone numbers: Read / Write".
+ * key can. Updating and removing need the right "Phone numbers: Read / Write". A key without it is
+ * refused when the client gets its access token, before the call: a
+ * {@link UBIKException} with status 400 whose message names
+ * {@code invalid_scope}.
  */
 public final class PhoneNumbers {
 
@@ -118,7 +121,6 @@ public final class PhoneNumbers {
    * @throws io.ubik.NotFoundException when the phone number doesn't exist in this organization
    *     (empty message body), when a destination doesn't (the message names the field), or when a changed emergency address is
    *     registered and the organization doesn't exist
-   * @throws io.ubik.PermissionDeniedException when the key lacks "Phone numbers: Read / Write"
    * @throws UBIKException with status 400 and the reason (or the emergency service provider's
    *     message) for a part the API refuses; 503 when the emergency service provider couldn't be
    *     asked about the address, and nothing was changed; for any other refusal or a network error
@@ -140,7 +142,6 @@ public final class PhoneNumbers {
    * instead, shortly after. It can't be undone.
    *
    * @throws io.ubik.NotFoundException when the phone number doesn't exist in this organization
-   * @throws io.ubik.PermissionDeniedException when the key lacks "Phone numbers: Read / Write"
    * @throws UBIKException with status 409 when it is your organization's last phone number that is
    *     active or pending activation; for any other refusal or a network error
    */

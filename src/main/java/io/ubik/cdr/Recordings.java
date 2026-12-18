@@ -146,7 +146,7 @@ public final class Recordings {
     Objects.requireNonNull(path, "path");
     try (OutputStream out = Files.newOutputStream(path)) {
       transport.download(link.getDownloadUrl(), out);
-    } catch (UBIKException e) {
+    } catch (RuntimeException e) { // a UBIKException, or a link the client can't use
       Files.deleteIfExists(path);
       throw e;
     }

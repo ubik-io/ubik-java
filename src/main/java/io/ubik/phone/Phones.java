@@ -27,7 +27,10 @@ import java.util.Objects;
  * The phones of your organization. Get it with {@code client.phones()}.
  *
  * <p>Reading them needs no right: every API key can. Adding, updating and
- * removing need the right "Phones: Read / Write".
+ * removing need the right "Phones: Read / Write". A key without it is
+ * refused when the client gets its access token, before the call: a
+ * {@link UBIKException} with status 400 whose message names
+ * {@code invalid_scope}.
  */
 public final class Phones {
 
@@ -115,7 +118,6 @@ public final class Phones {
    * change it with {@link #update}.
    *
    * @return the phone, as added
-   * @throws io.ubik.PermissionDeniedException when the key lacks "Phones: Read / Write"
    * @throws UBIKException with status 400 and the reason for a description the API refuses; for
    *     any other refusal or a network error
    */
@@ -136,7 +138,6 @@ public final class Phones {
    *
    * @return the phone, as updated
    * @throws io.ubik.NotFoundException when the phone doesn't exist in this organization
-   * @throws io.ubik.PermissionDeniedException when the key lacks "Phones: Read / Write"
    * @throws UBIKException with status 400 and the reason for a setting the API refuses (or the
    *     emergency call centre's reason for an address); 409 when call recording is turned on for a
    *     phone without a user, or whose user doesn't have the call recording add-on; 503 when the
@@ -158,7 +159,6 @@ public final class Phones {
    * Removes a phone and its SIP password. It can't be undone.
    *
    * @throws io.ubik.NotFoundException when the phone doesn't exist in this organization
-   * @throws io.ubik.PermissionDeniedException when the key lacks "Phones: Read / Write"
    * @throws UBIKException for any other refusal or a network error
    */
   public void remove(String id) {
