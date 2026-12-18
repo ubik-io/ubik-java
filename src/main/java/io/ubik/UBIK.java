@@ -21,6 +21,7 @@ import io.ubik.cdr.Cdrs;
 import io.ubik.cdr.Recordings;
 import io.ubik.contact.Contacts;
 import io.ubik.extension.Extensions;
+import io.ubik.fax.Faxes;
 import io.ubik.ivr.Ivr;
 import io.ubik.moh.Moh;
 import io.ubik.internal.TokenSource;
@@ -54,6 +55,7 @@ public final class UBIK {
   private final Ivr ivr;
   private final Moh moh;
   private final Contacts contacts;
+  private final Faxes faxes;
   private final FileStorage storage;
   private final AudioFiles audio;
 
@@ -91,6 +93,7 @@ public final class UBIK {
     this.ivr = new Ivr(transport);
     this.moh = new Moh(transport);
     this.contacts = new Contacts(transport);
+    this.faxes = new Faxes(transport);
     this.storage = new FileStorage(transport);
     this.audio = new AudioFiles(transport);
   }
@@ -143,6 +146,11 @@ public final class UBIK {
   /** Your organization's contacts, which every member sees. */
   public Contacts contacts() {
     return contacts;
+  }
+
+  /** Your organization's faxes, sent and received. */
+  public Faxes faxes() {
+    return faxes;
   }
 
   /** The files of your organization: add, upload, follow, read and remove. */

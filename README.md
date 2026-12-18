@@ -436,6 +436,37 @@ subscription.close();
 
 Every API key can read and follow the organization's contacts. Adding, updating and removing need the right "Organization contacts: Read / Write". The server renews the websocket every 10 minutes: the next one opens before the old one closes, so the same notice can come twice; `onReconnect` is called only when notices may have been lost. A person's own contacts and contact views need a person signed in to a UBIK app, which this library can't do yet.
 
+### Fax
+
+```java
+import io.ubik.cdr.Operator;
+import io.ubik.fax.*;
+import java.nio.file.Paths;
+
+// The faxes sent in the last 31 days, newest first.
+for (FaxResponse fax : client.faxes().list(Direction.SENT).iterateAll()) {
+  if (fax.getStatus() == Status.FAILED) {
+    FailureReason why = fax.getFailureReason();
+  }
+}
+
+// Received faxes over a period of at most 93 days, oldest first.
+long to = System.currentTimeMillis();
+long from = to - 7L * 24 * 60 * 60 * 1000;
+Page<FaxResponse> received = client.faxes().list(Direction.RECEIVED, ListFaxRequest.newBuilder()
+    .setCreationTimestampMilli(Operator.GREATER_OR_EQUAL, from)
+    .setCreationTimestampMilli(Operator.LESS, to)
+    .setIsAscending(true)
+    .build());
+
+// One fax, and its PDF (a new link each time).
+String faxId = received.getData().get(0).getId();
+FaxResponse fax = client.faxes().get(faxId);
+client.faxes().downloadPdf(faxId, Paths.get("fax.pdf"));
+```
+
+The API key needs the right "Fax: Read". An API key can't send a fax. A received fax appears once it is fully received.
+
 ### Receive webhooks
 
 Check each request with your webhook's signing secret, then read its event. Pass the body exactly as received:
