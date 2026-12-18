@@ -546,7 +546,7 @@ for (ListedReceipt receipt : client.payments().listReceipts(Language.EN).iterate
 // The payment methods, newest first: a card gives its brand, last 4 digits and expiry date.
 for (PaymentMethodResponse method : client.payments().listPaymentMethods().iterateAll()) {
   boolean isDefault = method.getIsDefault();
-  CreditCardInfo card = method.getCreditCardInfo(); // null for bank transfers and cheques
+  CreditCardInfo card = method.getCreditCardInfo(); // null for bank transfers and cheques, or when the card's details aren't available
 }
 ```
 

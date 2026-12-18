@@ -16,7 +16,7 @@
 
 package io.ubik.payment;
 
-/** A language of the payments API: fr (French) or en (English). New values can appear: they read as UNRECOGNIZED. */
+/** A language of the payments API: fr (French) or en (English). */
 public enum Language {
   /** French. */
   FR("fr"),
