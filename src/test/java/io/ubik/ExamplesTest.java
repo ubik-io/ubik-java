@@ -66,11 +66,18 @@ import org.junit.jupiter.api.io.TempDir;
 class ExamplesTest {
 
   /** The snippet ids the developer docs cite. */
-  static final List<String> DOCS_IDS =
-      List.of(
-          "client-setup", "first-call", "cdr-get", "cdr-list-window", "cdr-list-recorded",
-          "channel-download", "mixdown-download", "channel-link", "mixdown-link",
-          "webhook-verify", "webhook-test-event", "errors");
+  static final List<String> DOCS_IDS = docsIds();
+
+  private static List<String> docsIds() {
+    List<String> ids =
+        new ArrayList<>(
+            List.of(
+                "client-setup", "first-call", "cdr-get", "cdr-list-window", "cdr-list-recorded",
+                "channel-download", "mixdown-download", "channel-link", "mixdown-link",
+                "webhook-verify", "webhook-test-event", "errors"));
+    ids.addAll(TelephonyExamplesTest.IDS);
+    return List.copyOf(ids);
+  }
 
   private static final String LIST_PATH = "/api/v1/cdr/list";
   private static final String STORAGE = "/example-bucket/file";
