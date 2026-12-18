@@ -54,6 +54,7 @@ public final class PublicOpenAPI {
   static final PublicOpenAPI CONTACTS = new PublicOpenAPI("/openapi/contacts.yaml");
   static final PublicOpenAPI FAX = new PublicOpenAPI("/openapi/fax.yaml");
   static final PublicOpenAPI BILLING_ACCOUNT = new PublicOpenAPI("/openapi/billing-account.yaml");
+  static final PublicOpenAPI BILLING_INVOICES = new PublicOpenAPI("/openapi/billing-invoices.yaml");
 
   /** The phone number file: UBIK API phone numbers. */
   static final PublicOpenAPI PHONE_NUMBER = new PublicOpenAPI("/openapi/phone-numbers.yaml");

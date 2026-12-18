@@ -497,6 +497,33 @@ if (payment.getProof() != null) {
 
 The API key needs the right "Billing: Read". Amounts are in cents. A proof not ready yet answers 409: try again later.
 
+### Invoices
+
+```java
+import io.ubik.cdr.Operator;
+import io.ubik.invoice.*;
+import java.nio.file.Paths;
+
+// The invoices still to pay, the latest issued first, and each one's PDF (a new link each time).
+Page<InvoiceSummary> toPay = client.invoices().list(ListInvoiceRequest.newBuilder()
+    .setStatus(Operator.NOT_EQUAL, InvoiceStatus.PAID)
+    .build());
+for (InvoiceSummary invoice : toPay.iterateAll()) {
+  long owedCents = invoice.getTotalCents() - invoice.getAmountPaidCents();
+  client.invoices().downloadPdf(invoice.getId(), Language.EN, Paths.get(invoice.getInvoiceNumber() + ".pdf"));
+}
+
+// The current period so far, day by day, with a forecast for the days ahead.
+CurrentPeriod period = client.invoices().getCurrentPeriod("America/Toronto");
+long projectedCents = period.getProjectedCents() - period.getPromotionsCents();
+
+// When the next invoice comes, and the price of one charge.
+long nextInvoice = client.invoices().getBillingSchedule().getNextInvoiceTimestampMilli();
+long userCents = client.invoices().getRate("USER").getRecurring().get(0).getAmountCents();
+```
+
+The API key needs the right "Billing: Read". Amounts are in cents, before taxes on the current period. A PDF still being made answers 409: try again in a few moments. A credit note's PDF takes the two ids of its entry in `client.billingAccount().listEntries()`.
+
 ### Receive webhooks
 
 Check each request with your webhook's signing secret, then read its event. Pass the body exactly as received:
