@@ -281,8 +281,9 @@ class FilesTest {
   void removeAnswersEachRefusal() {
     server.route("/api/v1/storage/file/" + ID, 404, "text/plain", "Not found\n");
     assertThrows(NotFoundException.class, () -> client.storage().remove(ID));
-    server.route("/api/v1/storage/file/x", 400, "text/plain", "Not DONE\n");
-    assertEquals(400, assertThrows(UBIKException.class, () -> client.storage().remove("x")).getStatusCode());
+    // A file that isn't DONE is refused with a 404 and an empty body.
+    server.route("/api/v1/storage/file/x", 404, "text/plain", "");
+    assertThrows(NotFoundException.class, () -> client.storage().remove("x"));
   }
 
   @Test
