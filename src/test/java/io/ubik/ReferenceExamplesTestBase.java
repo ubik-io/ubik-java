@@ -47,8 +47,8 @@ abstract class ReferenceExamplesTestBase {
   abstract String call(String id);
 
   /**
-   * The headers to check a request to path with, beyond what the test server records (the
-   * library's own tests check it sends them).
+   * The headers a request to path must carry, by name as the file writes it, with their value:
+   * the request is checked against the file with them, and each value sent must be this one.
    */
   Map<String, String> headers(String path) {
     return Map.of();
@@ -113,6 +113,8 @@ abstract class ReferenceExamplesTestBase {
     for (String id : ids()) {
       String region = REGIONS.get(id);
       assertTrue(region != null, id + " has a region");
+      // A call in a comment doesn't count.
+      region = region.replaceAll("//[^\n]*", "");
       assertTrue(region.contains(call(id)), id + " shows " + call(id));
       for (String other : ids()) {
         if (!other.equals(id) && !mayAlsoShow(id, other) && !call(other).startsWith(call(id).substring(0, call(id).length() - 1))) {
@@ -163,7 +165,18 @@ abstract class ReferenceExamplesTestBase {
     assertEquals(path, request.path);
     assertEquals(method, request.method);
     file.assertValidRequest(
-        request.method, request.path, request.query, request.contentType, request.body, headers(path));
+        request.method, request.path, request.query, request.contentType, request.body, sentHeaders(request, path));
+  }
+
+  /** The headers of headers(path) as the request sent them; each must hold the expected value. */
+  private Map<String, String> sentHeaders(StubServer.Request request, String path) {
+    Map<String, String> sent = new java.util.HashMap<>();
+    for (Map.Entry<String, String> expected : headers(path).entrySet()) {
+      String value = request.headers.get(expected.getKey().toLowerCase(java.util.Locale.ROOT));
+      assertEquals(expected.getValue(), value, path + " header " + expected.getKey());
+      sent.put(expected.getKey(), value);
+    }
+    return sent;
   }
 
   void check(PublicOpenAPI file, String method, String template, String path, Runnable example) {

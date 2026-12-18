@@ -38,6 +38,7 @@ public final class FileExamples {
 
   public static PublicGetFileResponse get(UBIK client, String fileId) {
     // [START file-get]
+    // The download link works once the file is DONE, for 5 minutes: read the file again for a new one.
     PublicGetFileResponse file = client.storage().get(fileId);
     System.out.println(file.getFilename() + " " + file.getStatus() + " " + file.getDownloadUrl());
     // [END file-get]
@@ -47,7 +48,8 @@ public final class FileExamples {
   public static FileDescriptor add(UBIK client) {
     // [START file-add]
     // The file waits for its content: follow it with subscribe(), then upload().
-    FileDescriptor file = client.storage().add(AddFileRequest.newBuilder("Price list.pdf", "DOCUMENT").build());
+    String context = "DOCUMENT"; // what the file is for: a word of your choice, kept as written
+    FileDescriptor file = client.storage().add(AddFileRequest.newBuilder("Price list.pdf", context).build());
     String fileId = file.getId();
     // [END file-add]
     System.out.println(fileId);
@@ -72,7 +74,8 @@ public final class FileExamples {
 
   public static void remove(UBIK client, String fileId) {
     // [START file-remove]
-    client.storage().remove(fileId); // can't be undone
+    // Only a DONE file can be removed; its content is erased. It can't be undone.
+    client.storage().remove(fileId);
     // [END file-remove]
   }
 }

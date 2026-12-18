@@ -166,7 +166,10 @@ class ContactFileExamplesTest extends ReferenceExamplesTestBase {
                 PublicOpenAPI.CONTACTS.getResponseExample("/api/v1/contact/{contact_id}", "200", "application/json", null));
           }
         });
-    assertTrue(printed.startsWith("changed: "), printed);
+    String fullname = com.google.gson.JsonParser.parseString(
+            PublicOpenAPI.CONTACTS.getResponseExample("/api/v1/contact/{contact_id}", "200", "application/json", null))
+        .getAsJsonObject().get("fullname").getAsString();
+    assertEquals("changed: " + fullname, printed.strip());
   }
 
   private static String noticeId() {
@@ -182,13 +185,25 @@ class ContactFileExamplesTest extends ReferenceExamplesTestBase {
   void fileSubscription() throws Exception {
     String printed = subscription(PublicOpenAPI.FILES, "/api/v1/storage/file/{id}/subscribe",
         "/api/v1/storage/file/file-1/subscribe", c -> FileExamples.subscribe(c, "file-1"), ws -> {});
-    assertTrue(!printed.isBlank(), "the status is printed");
+    String status = data(PublicOpenAPI.FILES, "/api/v1/storage/file/{id}/subscribe")
+        .getAsJsonObject("file").get("status").getAsString();
+    assertEquals(status, printed.strip());
   }
 
   @Test
   void audioFileSubscription() throws Exception {
     String printed = subscription(PublicOpenAPI.AUDIO, "/api/v1/audio/file/{id}/subscribe",
         "/api/v1/audio/file/audio-1/subscribe", c -> AudioFileExamples.subscribe(c, "audio-1"), ws -> {});
-    assertTrue(!printed.isBlank(), "the status is printed");
+    String status = data(PublicOpenAPI.AUDIO, "/api/v1/audio/file/{id}/subscribe").get("status").getAsString();
+    assertEquals(status, printed.strip());
+  }
+
+  /** The DATA message of the file's 101 example, decoded. */
+  private static com.google.gson.JsonObject data(PublicOpenAPI file, String template) {
+    String example = file.getResponseExample(template, "101", "application/json", null);
+    String data = com.google.gson.JsonParser.parseString(example).getAsJsonObject().get("data_base64").getAsString();
+    return com.google.gson.JsonParser.parseString(
+            new String(java.util.Base64.getDecoder().decode(data), StandardCharsets.UTF_8))
+        .getAsJsonObject();
   }
 }

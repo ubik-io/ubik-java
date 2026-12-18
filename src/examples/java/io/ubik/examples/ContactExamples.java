@@ -34,7 +34,7 @@ public final class ContactExamples {
 
   public static ListContactResponse search(UBIK client) {
     // [START contact-search]
-    // By name, company or number.
+    // By name, company or number: the first matches. To go through every contact, use list().
     ListContactResponse found = client.contacts().search("Tremblay");
     for (Contact contact : found.getData()) {
       System.out.println(contact.getFullname() + " " + contact.getCompanyName());
