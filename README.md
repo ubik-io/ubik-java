@@ -395,6 +395,47 @@ client.moh().remove(mohId); // can't be undone; its audio files are kept
 
 Every API key can read the music on hold and the system music. Adding, updating and removing need the right "Music on hold: Read / Write". At most 16 audio files, each once. The default music on hold (`Moh.DEFAULT_ID`) can't be renamed or removed; its audio files can change. The phones that used a removed music on hold switch to the default one shortly after. A system music file this library doesn't know yet reads as `UNRECOGNIZED`: `getIdValue()` gives its id, which `AudioFileUpdate.system(String)` and `downloadSystemAudio(String, …)` take.
 
+### Organization contacts
+
+```java
+import io.ubik.contact.*;
+
+// Search by name, company or number, or every contact, oldest first.
+ListContactResponse found = client.contacts().search("Tremblay");
+for (Contact contact : client.contacts().list().iterateAll()) {
+  String firstNumber = contact.getPhoneNumberList().get(0).getPhoneNumberE164();
+}
+
+// Add one every member sees: 1 to 10 numbers in E.164 format.
+String contactId = client.contacts()
+    .add(AddContactRequest.newBuilder("Marie Tremblay", PhoneNumber.of("+15145550142", "Cell"))
+        .setCompanyName("Tremblay inc.")
+        .build())
+    .getId();
+
+// Change only what is set: a new number list replaces every number.
+client.contacts().update(contactId, UpdateContactRequest.newBuilder()
+    .setPhoneNumbers(PhoneNumber.of("+15145550142", "Cell"), PhoneNumber.of("+14505550187", "Office"))
+    .build());
+
+// Follow the changes: a notice holds the id; read the contact again.
+Subscription subscription = client.contacts().subscribe(new SubscriptionListener<ChangeNotice>() {
+  @Override public void onUpdate(ChangeNotice notice) {
+    try {
+      Contact changed = client.contacts().get(notice.getId());
+    } catch (NotFoundException removed) {
+      // It was removed.
+    }
+  }
+  @Override public void onReconnect() { /* notices may have been lost: read the list again */ }
+});
+
+client.contacts().remove(contactId); // can't be undone
+subscription.close();
+```
+
+Every API key can read and follow the organization's contacts. Adding, updating and removing need the right "Organization contacts: Read / Write". The server renews the websocket every 10 minutes: the next one opens before the old one closes, so the same notice can come twice; `onReconnect` is called only when notices may have been lost. A person's own contacts and contact views need a person signed in to a UBIK app, which this library can't do yet.
+
 ### Receive webhooks
 
 Check each request with your webhook's signing secret, then read its event. Pass the body exactly as received:

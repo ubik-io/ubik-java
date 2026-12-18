@@ -45,6 +45,12 @@ import java.util.concurrent.TimeoutException;
  * the listener and answers PING. Then reconnects on its own, on the backoff
  * curve, until close() or a refusal that trying again can't fix.
  *
+ * <p>A RECONNECT_SOON (the server closes the socket in close_in_ms) opens the
+ * next socket at once. Once open it takes over, and the previous one keeps
+ * delivering until the server closes it: both deliver meanwhile, so an update
+ * can come twice. onReconnect is called only when the previous one closed
+ * early or never showed it still worked.
+ *
  * <p>Everything runs on the subscription's own daemon thread, which also
  * runs its timers, so the listener is called one at a time and in order.
  * Internal: not part of this library's API.
@@ -71,6 +77,10 @@ public final class ReconnectingSubscription<T> implements Subscription {
 
   private volatile boolean closed;
   private volatile Socket socket;
+  /** The previous socket, after a RECONNECT_SOON, until it closes; null otherwise. */
+  private volatile Retiring retiring;
+  /** An update may have been missed: onReconnect at the next message. */
+  private boolean missed;
   /** The thread blocked in an opening, which close() interrupts; null otherwise. */
   private Thread opening;
   private boolean isStarted;
@@ -163,6 +173,11 @@ public final class ReconnectingSubscription<T> implements Subscription {
     if (current != null) {
       current.close();
     }
+    Retiring old = retiring;
+    retiring = null;
+    if (old != null) {
+      old.socket.close();
+    }
   }
 
   private void firstOpening(int attempt, UBIKException last) {
@@ -223,7 +238,7 @@ public final class ReconnectingSubscription<T> implements Subscription {
           Outcome outcome = openOnce();
           switch (outcome.kind) {
             case OPEN:
-              callSafely(listener::onReconnect);
+              callOnReconnect();
               return;
             case STOP:
               close();
@@ -247,6 +262,14 @@ public final class ReconnectingSubscription<T> implements Subscription {
    * websocket opening, and Java 11 gives no body with a refused opening.
    */
   private Outcome openOnce() {
+    return openOnce(false);
+  }
+
+  /**
+   * forRenewal: the next socket after a RECONNECT_SOON. Its failure is not asked why (the current
+   * socket stays), and an open one is returned without taking over.
+   */
+  private Outcome openOnce(boolean forRenewal) {
     synchronized (lock) {
       if (closed) {
         return Outcome.CLOSED_OUTCOME;
@@ -254,7 +277,7 @@ public final class ReconnectingSubscription<T> implements Subscription {
       opening = Thread.currentThread();
     }
     try {
-      return openOnceInterruptibly();
+      return openOnceInterruptibly(forRenewal);
     } catch (RuntimeException e) {
       // A failure that isn't the API's (in the token's signing, for example) stops: never a hang.
       return closed
@@ -269,12 +292,15 @@ public final class ReconnectingSubscription<T> implements Subscription {
     }
   }
 
-  private Outcome openOnceInterruptibly() {
+  private Outcome openOnceInterruptibly(boolean forRenewal) {
     String token;
     try {
       token = transport.getAccessToken(route.scope());
     } catch (UBIKException e) {
-      return closed ? Outcome.CLOSED_OUTCOME : failed(e, true);
+      if (closed) {
+        return Outcome.CLOSED_OUTCOME;
+      }
+      return forRenewal ? Outcome.retry(e) : failed(e, true);
     }
     Socket next = new Socket();
     CompletableFuture<WebSocket> future;
@@ -306,6 +332,9 @@ public final class ReconnectingSubscription<T> implements Subscription {
     }
     if (webSocket != null) {
       next.webSocket = webSocket;
+      if (forRenewal) {
+        return Outcome.open(next);
+      }
       socket = next;
       if (closed) {
         // close() ran meanwhile, before it could see this socket.
@@ -316,7 +345,7 @@ public final class ReconnectingSubscription<T> implements Subscription {
       next.armSilence();
       return Outcome.OPEN_OUTCOME;
     }
-    return askWhy();
+    return forRenewal ? Outcome.retry(null) : askWhy();
   }
 
   private static void abortWhenOpen(CompletableFuture<WebSocket> future) {
@@ -443,10 +472,18 @@ public final class ReconnectingSubscription<T> implements Subscription {
   }
 
   private void receive(Socket from, String text) {
-    if (from != socket || closed) {
+    if (closed) {
+      return;
+    }
+    // The current socket, and after a RECONNECT_SOON the previous one: both deliver.
+    Retiring old = retiring != null && retiring.socket == from ? retiring : null;
+    if (from != socket && old == null) {
       return;
     }
     from.armSilence();
+    if (old != null && System.nanoTime() - old.openedAtNanos >= settings.renewalProofAfter.toNanos()) {
+      old.proven = true;
+    }
     JsonObject message;
     try {
       message = Json.GSON.fromJson(text, JsonObject.class);
@@ -458,14 +495,30 @@ public final class ReconnectingSubscription<T> implements Subscription {
     }
     String messageType = stringOf(message.get("type"));
     String data = stringOf(message.get("data_base64"));
-    if ("PING".equals(messageType) && data != null) {
+    if (messageType == null || data == null) {
+      return;
+    }
+    if (missed) {
+      callOnReconnect();
+      if (closed) {
+        // onReconnect called close().
+        return;
+      }
+    }
+    if ("PING".equals(messageType)) {
       JsonObject pong = new JsonObject();
       pong.addProperty("type", "PONG");
       pong.addProperty("data_base64", data);
       from.send(pong.toString());
       return;
     }
-    if (!"DATA".equals(messageType) || data == null) {
+    if ("RECONNECT_SOON".equals(messageType)) {
+      if (from == socket) {
+        renew(closesAt(data));
+      }
+      return;
+    }
+    if (!"DATA".equals(messageType)) {
       // A message type this library doesn't know yet: skipped.
       return;
     }
@@ -482,6 +535,126 @@ public final class ReconnectingSubscription<T> implements Subscription {
     }
   }
 
+  /**
+   * Opens the next socket while the current one still works. Once open, it takes over, and the
+   * previous one keeps delivering until the server closes it: closed here at once, it could lose
+   * an update the next one doesn't get either. If the opening fails, the current one stays; when
+   * it closes, the normal reconnection runs. The opening blocks this thread: messages that come
+   * meanwhile, on either socket, wait their turn.
+   *
+   * @param closesAt when the server closes the current socket (System.nanoTime()), or null when
+   *     it doesn't say
+   */
+  private void renew(Long closesAt) {
+    Outcome outcome = openOnce(true);
+    if (closed) {
+      if (outcome.socket != null) {
+        ((Socket) outcome.socket).close();
+      }
+      return;
+    }
+    if (outcome.kind != Kind.OPEN) {
+      return;
+    }
+    Socket old = socket;
+    // Still retiring the one before: no time left to see whether it missed an update.
+    boolean unfinished = takeRetiring() != null;
+    Socket next = (Socket) outcome.socket;
+    socket = next;
+    if (closed) {
+      // close() ran meanwhile and may have missed both sockets.
+      next.close();
+      if (old != null) {
+        old.close();
+      }
+      return;
+    }
+    isOpen();
+    next.armSilence();
+    // The old one closed while the next one was opening: its close is still queued.
+    boolean oldDropped = old == null || old.peerClosed;
+    if (old != null && closesAt != null && !unfinished && !oldDropped) {
+      retire(old, next, closesAt);
+      if (closed) {
+        // close() ran before the old socket was kept: it didn't see it.
+        takeRetiring();
+      }
+      return;
+    }
+    if (old != null) {
+      old.close();
+    }
+    callOnReconnect();
+  }
+
+  /** Keeps the previous socket until the server closes it, as announced. */
+  private void retire(Socket old, Socket successor, long closesAt) {
+    Retiring next = new Retiring(old, successor, System.nanoTime(), closesAt);
+    retiring = next;
+    long waitMs =
+        TimeUnit.NANOSECONDS.toMillis(Math.max(0, closesAt - System.nanoTime()))
+            + settings.renewalCloseMargin.toMillis();
+    next.timer = schedule(this::retired, waitMs);
+  }
+
+  /** Closes the previous socket and forgets it. */
+  private Retiring takeRetiring() {
+    Retiring old = retiring;
+    retiring = null;
+    if (old != null) {
+      if (old.timer != null) {
+        old.timer.cancel(false);
+      }
+      old.socket.close();
+    }
+    return old;
+  }
+
+  /**
+   * The previous socket is done. An update may have been missed when it closed early, or never
+   * showed it still worked once its successor was open. What ended it may have ended the
+   * successor too, so onReconnect waits for the successor's next message (a PING at most 20 s
+   * later), or for the reconnection that replaces it.
+   */
+  private void retired() {
+    Retiring old = takeRetiring();
+    // The successor closed too: its reconnection calls onReconnect.
+    if (old == null || old.successor != socket) {
+      return;
+    }
+    boolean early = System.nanoTime() < old.closesAtNanos - settings.renewalCloseMargin.toNanos();
+    if (early || !old.proven) {
+      missed = true;
+    }
+  }
+
+  private void callOnReconnect() {
+    missed = false;
+    if (closed) {
+      return;
+    }
+    callSafely(listener::onReconnect);
+  }
+
+  /** When the server closes the socket (System.nanoTime()), from close_in_ms; null when it doesn't say. */
+  private static Long closesAt(String dataBase64) {
+    try {
+      JsonObject data =
+          Json.GSON.fromJson(
+              new String(Base64.getDecoder().decode(dataBase64), StandardCharsets.UTF_8), JsonObject.class);
+      JsonElement closeInMs = data == null ? null : data.get("close_in_ms");
+      if (closeInMs != null
+          && closeInMs.isJsonPrimitive()
+          && closeInMs.getAsJsonPrimitive().isNumber()
+          && closeInMs.getAsDouble() > 0) {
+        return System.nanoTime() + (long) (closeInMs.getAsDouble() * 1_000_000);
+      }
+    } catch (IllegalArgumentException | JsonParseException e) {
+      // No usable close_in_ms.
+    }
+    return null;
+  }
+
   private static String stringOf(JsonElement element) {
     return element != null && element.isJsonPrimitive() ? element.getAsString() : null;
   }
@@ -493,6 +666,11 @@ public final class ReconnectingSubscription<T> implements Subscription {
     }
     from.ended = true;
     from.disarmSilence();
+    Retiring old = retiring;
+    if (old != null && old.socket == from) {
+      retired();
+      return;
+    }
     if (from != socket || closed) {
       return;
     }
@@ -552,10 +730,25 @@ public final class ReconnectingSubscription<T> implements Subscription {
 
     final Kind kind;
     final UBIKException error;
+    /**
+     * The socket opened for a renewal, not yet taking over; null otherwise. An Object: this
+     * class is static (it holds constants, which Java 11 refuses in an inner class) and Socket
+     * isn't.
+     */
+    final Object socket;
 
     private Outcome(Kind kind, UBIKException error) {
+      this(kind, error, null);
+    }
+
+    private Outcome(Kind kind, UBIKException error, Object socket) {
       this.kind = kind;
       this.error = error;
+      this.socket = socket;
+    }
+
+    static Outcome open(Object socket) {
+      return new Outcome(Kind.OPEN, null, socket);
     }
 
     static Outcome retry(UBIKException refusal) {
@@ -567,6 +760,23 @@ public final class ReconnectingSubscription<T> implements Subscription {
     }
   }
 
+  /** The previous socket after a RECONNECT_SOON, until it closes. */
+  private final class Retiring {
+    final Socket socket;
+    final Socket successor;
+    final long openedAtNanos;
+    final long closesAtNanos;
+    boolean proven;
+    ScheduledFuture<?> timer;
+
+    Retiring(Socket socket, Socket successor, long openedAtNanos, long closesAtNanos) {
+      this.socket = socket;
+      this.successor = successor;
+      this.openedAtNanos = openedAtNanos;
+      this.closesAtNanos = closesAtNanos;
+    }
+  }
+
   /** One websocket: joins the parts of a message and hands each to the subscription's thread. */
   private final class Socket implements WebSocket.Listener {
     private final StringBuilder parts = new StringBuilder();
@@ -574,6 +784,8 @@ public final class ReconnectingSubscription<T> implements Subscription {
     private CompletableFuture<?> sending = CompletableFuture.completedFuture(null);
     private ScheduledFuture<?> silence;
     private volatile boolean ended;
+    /** The server closed it or the connection failed (set on the JDK's thread). */
+    private volatile boolean peerClosed;
 
     @Override
     public void onOpen(WebSocket webSocket) {
@@ -613,12 +825,14 @@ public final class ReconnectingSubscription<T> implements Subscription {
 
     @Override
     public CompletionStage<?> onClose(WebSocket webSocket, int statusCode, String reason) {
+      peerClosed = true;
       run(() -> dropped(this));
       return null;
     }
 
     @Override
     public void onError(WebSocket webSocket, Throwable error) {
+      peerClosed = true;
       run(() -> dropped(this));
     }
 
@@ -628,7 +842,8 @@ public final class ReconnectingSubscription<T> implements Subscription {
       silence =
           schedule(
               () -> {
-                if (this == socket) {
+                Retiring old = retiring;
+                if (this == socket || (old != null && old.socket == this)) {
                   webSocket.abort();
                   dropped(this);
                 }

@@ -7,6 +7,7 @@ Copies of the OpenAPI files the developer site publishes (<https://ubik.io/en/de
 | audio-files.yaml | UBIK API audio files | <https://ubik.io/developers/openapi/audio-files.yaml> |
 | authentication.yaml | UBIK API authentication | <https://ubik.io/developers/openapi/authentication.yaml> |
 | call-history.yaml | UBIK API call history | <https://ubik.io/developers/openapi/call-history.yaml> |
+| contacts.yaml | UBIK API contacts | <https://ubik.io/developers/openapi/contacts.yaml> |
 | extensions.yaml | UBIK API extensions | <https://ubik.io/developers/openapi/extensions.yaml> |
 | files.yaml | UBIK API files | <https://ubik.io/developers/openapi/files.yaml> |
 | music-on-hold.yaml | UBIK API music on hold | <https://ubik.io/developers/openapi/music-on-hold.yaml> |
