@@ -524,6 +524,34 @@ long userCents = client.invoices().getRate("USER").getRecurring().get(0).getAmou
 
 The API key needs the right "Billing: Read". Amounts are in cents, before taxes on the current period. A PDF still being made answers 409: try again in a few moments. A credit note's PDF takes the two ids of its entry in `client.billingAccount().listEntries()`.
 
+### Payments
+
+```java
+import io.ubik.payment.*;
+import java.nio.file.Paths;
+
+// Whether a card payment needs attention: a declined charge, or one the bank is still processing.
+PaymentState state = client.payments().getState();
+if (state.getDeclinedCharge() != null) {
+  String why = state.getDeclinedCharge().getDeclineCode(); // insufficient_funds, authentication_required…
+}
+
+// The receipts of the payments, and each ready one's PDF (a new link each time).
+for (ListedReceipt receipt : client.payments().listReceipts(Language.EN).iterateAll()) {
+  if (receipt.getStatus() == ReceiptStatus.DONE && !receipt.getEntryId().isEmpty()) {
+    client.payments().downloadReceiptPdf(receipt.getEntryId(), Language.EN, Paths.get(receipt.getReceiptNumber() + ".pdf"));
+  }
+}
+
+// The payment methods, newest first: a card gives its brand, last 4 digits and expiry date.
+for (PaymentMethodResponse method : client.payments().listPaymentMethods().iterateAll()) {
+  boolean isDefault = method.getIsDefault();
+  CreditCardInfo card = method.getCreditCardInfo(); // null for bank transfers and cheques, or when the card's details aren't available
+}
+```
+
+The API key needs the right "Billing: Read". Amounts are in cents. A receipt PDF still being made answers 409: try again in a few moments. Some older card receipts have no payment id yet, and their PDF can't be downloaded with this API.
+
 ### Receive webhooks
 
 Check each request with your webhook's signing secret, then read its event. Pass the body exactly as received:
