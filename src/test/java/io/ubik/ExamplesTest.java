@@ -77,6 +77,7 @@ class ExamplesTest {
                 "webhook-verify", "webhook-test-event", "errors"));
     ids.addAll(TelephonyExamplesTest.IDS);
     ids.addAll(ContactFileExamplesTest.IDS);
+    ids.addAll(BillingExamplesTest.IDS);
     return List.copyOf(ids);
   }
 
