@@ -51,7 +51,8 @@ public final class CallConversations {
    * is empty, creation_timestamp_milli is 0 and the invitation list is empty: ask again.
    *
    * @throws io.ubik.NotFoundException when the conversation doesn't exist in this organization
-   * @throws UBIKException for any other refusal or a network error
+   * @throws UBIKException for any other refusal or a network error. A key without "Call history:
+   *     Read" gets no access token: the status is 400 and the message has invalid_scope
    */
   public CallConversation get(String id) {
     String orgId = transport.getOrgId();
@@ -67,7 +68,8 @@ public final class CallConversations {
    * stored.
    *
    * @throws io.ubik.NotFoundException when the conversation doesn't exist in this organization
-   * @throws UBIKException for any other refusal or a network error
+   * @throws UBIKException for any other refusal or a network error. A key without "Call history:
+   *     Read" gets no access token: the status is 400 and the message has invalid_scope
    */
   public MessageList listMessages(String id) {
     return listMessages(id, "");
@@ -81,7 +83,8 @@ public final class CallConversations {
    *     page
    * @throws io.ubik.NotFoundException when the conversation doesn't exist in this organization
    * @throws UBIKException with status 400 when the cursor isn't one this API gave; for any other
-   *     refusal or a network error
+   *     refusal or a network error. A key without "Call history: Read" gets no access token: the
+   *     status is 400 and the message has invalid_scope
    */
   public MessageList listMessages(String id, String cursor) {
     Objects.requireNonNull(cursor, "cursor");
@@ -110,10 +113,9 @@ public final class CallConversations {
    *
    * @return once the websocket is open
    * @throws io.ubik.NotFoundException when the conversation doesn't exist in this organization
-   * @throws io.ubik.PermissionDeniedException when the API key lacks the right "Call history:
-   *     Read"
    * @throws io.ubik.ConnectionException when no opening got an answer, three times
-   * @throws UBIKException for any other refusal
+   * @throws UBIKException for any other refusal. A key without "Call history: Read" gets no access
+   *     token: the status is 400 and the message has invalid_scope
    */
   public Subscription subscribe(String id, SubscriptionListener<ChangeNotice> listener) {
     Objects.requireNonNull(listener, "listener");

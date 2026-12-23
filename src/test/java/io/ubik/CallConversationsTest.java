@@ -18,7 +18,6 @@ package io.ubik;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -27,7 +26,11 @@ import com.google.gson.JsonParser;
 import io.ubik.callconversation.CallConversation;
 import io.ubik.callconversation.Message;
 import io.ubik.callconversation.MessageList;
+import io.ubik.callconversation.MessageReply;
 import io.ubik.callconversation.MessageType;
+import io.ubik.callconversation.ResourceRef;
+import io.ubik.callconversation.ResourceType;
+import io.ubik.callconversation.User;
 import io.ubik.internal.Json;
 import java.util.ArrayList;
 import java.util.List;
@@ -110,13 +113,23 @@ class CallConversationsTest {
   }
 
   @Test
-  void anApiKeyWithoutTheCallHistoryRightIsDenied() {
-    server.route(
-        C1, 403, "text/plain",
-        "You need scope 'cdr:" + TestKeys.ORG_ID + ":r' to perform this request");
-    UBIKException error =
-        assertThrows(UBIKException.class, () -> client.callConversations().get("conv-1"));
-    assertSame(PermissionDeniedException.class, error.getClass());
+  void aKeyWithoutTheCallHistoryRightGetsNoToken() {
+    try (StubServer other = new StubServer()) {
+      other.route(CdrsTest.TOKEN_PATH, 400, "application/json", "{\"error\":\"invalid_scope\"}");
+      UBIK otherClient = CdrsTest.newClient(other);
+      for (Runnable call :
+          new Runnable[] {
+            () -> otherClient.callConversations().get("conv-1"),
+            () -> otherClient.callConversations().listMessages("conv-1")
+          }) {
+        UBIKException error = assertThrows(UBIKException.class, call::run);
+        assertEquals(400, error.getStatusCode());
+        assertTrue(error.getMessage().contains("invalid_scope"), error.getMessage());
+      }
+      assertEquals(0, other.requests(C1).size() + other.requests(C1_MESSAGES).size());
+    } catch (Exception e) {
+      throw new AssertionError(e);
+    }
   }
 
   @Test
@@ -241,6 +254,60 @@ class CallConversationsTest {
     assertEquals(3L, message.getPayload().get("n"));
     assertEquals(1.5, message.getPayload().get("x"));
     assertTrue(message.getResourceList().isEmpty());
+  }
+
+  @Test
+  void everyPartOfAMessageIsRead() {
+    server.route(
+        C1_MESSAGES, 200, "text/plain",
+        "{\"messages\":["
+            + "{\"id\":\"m3\",\"message_type\":\"MARKDOWN\",\"payload\":{\"markdown\":\"Rappel\"},"
+            + "\"sequence_id\":3,\"author\":{\"email\":\"julie@example.com\",\"fullname\":\"Julie\",\"picture_url\":\"\"},"
+            + "\"in_reply_to\":{\"id\":\"m1\",\"message_type\":\"MARKDOWN\",\"payload\":{\"markdown\":\"Qui?\"},"
+            + "\"sequence_id\":1,\"mention_user_list\":[{\"email\":\"marc@example.com\",\"fullname\":\"Marc\",\"picture_url\":\"\"}]}},"
+            + "{\"id\":\"m2\",\"message_type\":\"VOICEMAIL_UPDATE\",\"payload\":{\"message_id\":\"vm-1\",\"is_archived\":true},"
+            + "\"updated_by_user\":{\"id\":\"u-1\",\"fullname\":\"Julie\",\"creation_timestamp_milli\":1793629110000,"
+            + "\"auth_user\":{\"email\":\"julie@example.com\",\"is_confirmed\":true,\"last_activity_timestamp_milli\":1793629110001}}},"
+            + "{\"id\":\"m1\",\"message_type\":\"CALL_EVENT\",\"payload\":null,\"cdr_id\":null,\"resource_list\":["
+            + "{\"resource_type\":\"EXTENSION\",\"resource_id\":\"e-1\",\"extension\":{\"id\":\"e-1\",\"number\":201,\"description\":\"Ventes\"},\"phone\":null,\"user\":null},"
+            + "{\"resource_type\":\"PHONE\",\"resource_id\":\"p-1\",\"phone\":{\"id\":\"p-1\",\"description\":\"Accueil\",\"user\":{\"id\":\"u-1\",\"fullname\":\"Julie\",\"picture_url\":\"\"}}},"
+            + "{\"resource_type\":\"USER\",\"resource_id\":\"u-2\",\"user\":null}]},"
+            + "{\"id\":\"m0\",\"message_type\":\"CALL_RECORDING\",\"payload\":{\"recording_session_id\":\"rs-1\"},\"cdr_id\":\"cdr-9\"}"
+            + "],\"next_cursor\":\"\",\"read_status_list\":[]}");
+
+    List<Message> messages = client.callConversations().listMessages("conv-1").getMessages();
+
+    MessageReply reply = messages.get(0).getInReplyTo();
+    assertEquals("m1", reply.getId());
+    assertEquals(MessageType.MARKDOWN, reply.getMessageType());
+    assertEquals("Qui?", reply.getPayload().get("markdown"));
+    assertEquals(1L, reply.getSequenceId());
+    assertEquals("Marc", reply.getMentionUserList().get(0).getFullname());
+    assertEquals("julie@example.com", messages.get(0).getAuthor().getEmail());
+
+    User updatedBy = messages.get(1).getUpdatedByUser();
+    assertEquals("u-1", updatedBy.getId());
+    assertEquals(1793629110000L, updatedBy.getCreationTimestampMilli());
+    assertTrue(updatedBy.getAuthUser().getIsConfirmed());
+    assertEquals(1793629110001L, updatedBy.getAuthUser().getLastActivityTimestampMilli());
+    assertEquals(true, messages.get(1).getPayload().get("is_archived"));
+
+    Message step = messages.get(2);
+    assertTrue(step.getPayload().isEmpty(), "a null payload reads as empty");
+    assertNull(step.getCdrId());
+    assertNull(step.getInReplyTo());
+    List<ResourceRef> refs = step.getResourceList();
+    assertEquals(ResourceType.EXTENSION, refs.get(0).getResourceType());
+    assertEquals(201, refs.get(0).getExtension().getNumber());
+    assertEquals("Ventes", refs.get(0).getExtension().getDescription());
+    assertNull(refs.get(0).getPhone());
+    assertEquals("Accueil", refs.get(1).getPhone().getDescription());
+    assertEquals("Julie", refs.get(1).getPhone().getUser().getFullname());
+    assertEquals(ResourceType.USER, refs.get(2).getResourceType());
+    assertNull(refs.get(2).getUser(), "a user that can't be read is null");
+
+    assertEquals("cdr-9", messages.get(3).getCdrId());
+    assertEquals("rs-1", messages.get(3).getPayload().get("recording_session_id"));
   }
 
   private static List<String> queries(List<StubServer.Request> requests) {

@@ -197,6 +197,7 @@ public final class ListCdrsRequest {
      * Keeps the calls of this conversation, such as a {@link CdrItem#getCallConversationId()};
      * call it again to keep several. With it, the period has no default and no limit.
      *
+     * @throws NullPointerException when the id is null
      * @throws IllegalArgumentException when the id is empty
      */
     public Builder addCallConversationId(String callConversationId) {

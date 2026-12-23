@@ -138,13 +138,18 @@ class CallConversationSubscriptionTest {
   }
 
   @Test
-  void anApiKeyWithoutTheCallHistoryRightIsRefusedAtTheFirstOpening() {
-    String body = "You need scope 'cdr:" + TestKeys.ORG_ID + ":r' to perform this request";
-    server.refuseOpening(PATH, 403, body);
-    server.route(PATH, 403, "text/plain", body);
-    UBIKException error = assertThrows(UBIKException.class, this::subscribe);
-    assertSame(PermissionDeniedException.class, error.getClass());
-    assertEquals(1, server.openings(PATH).size());
+  void aKeyWithoutTheCallHistoryRightGetsNoTokenAndOpensNothing() throws Exception {
+    try (WsServer other = new WsServer()) {
+      other.route(CdrsTest.TOKEN_PATH, 400, "application/json", "{\"error\":\"invalid_scope\"}");
+      UBIK otherClient = SubscriptionsTest.newClient(other);
+      UBIKException error =
+          assertThrows(
+              UBIKException.class,
+              () -> otherClient.callConversations().subscribe("conv-1", recorder));
+      assertEquals(400, error.getStatusCode());
+      assertTrue(error.getMessage().contains("invalid_scope"), error.getMessage());
+      assertTrue(other.openings(PATH).isEmpty());
+    }
   }
 
   @Test
