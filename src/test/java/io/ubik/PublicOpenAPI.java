@@ -52,6 +52,8 @@ public final class PublicOpenAPI {
   static final PublicOpenAPI IVR = new PublicOpenAPI("/openapi/virtual-receptionists.yaml");
   static final PublicOpenAPI MOH = new PublicOpenAPI("/openapi/music-on-hold.yaml");
   static final PublicOpenAPI CONTACTS = new PublicOpenAPI("/openapi/contacts.yaml");
+  static final PublicOpenAPI CALL_CONVERSATIONS =
+      new PublicOpenAPI("/openapi/call-conversations.yaml");
   static final PublicOpenAPI FAX = new PublicOpenAPI("/openapi/fax.yaml");
   static final PublicOpenAPI BILLING_ACCOUNT = new PublicOpenAPI("/openapi/billing-account.yaml");
   static final PublicOpenAPI BILLING_CONTACTS = new PublicOpenAPI("/openapi/billing-contacts.yaml");

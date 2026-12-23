@@ -221,6 +221,28 @@ class CdrsTest {
   }
 
   @Test
+  void aCallConversationFilterSendsEveryIdInOneEqualOperation() {
+    server.route(LIST_PATH, 200, "application/json", "{\"data\":[],\"total\":0}");
+    client.cdrs().list(
+        ListCdrsRequest.newBuilder()
+            .addCallConversationId("conv-1")
+            .addCallConversationId("conv-2")
+            .addCallConversationId("conv-1")
+            .build());
+    StubServer.Request request = server.requests(LIST_PATH).get(0);
+    PublicOpenAPI.CDR.assertValidRequest("POST", request.path, null, request.contentType, request.body);
+    JsonArray operations =
+        JsonParser.parseString(request.body).getAsJsonObject().getAsJsonObject("list_query")
+            .getAsJsonObject("filter").getAsJsonArray("operation_list");
+    assertEquals(1, operations.size());
+    JsonObject operation = operations.get(0).getAsJsonObject();
+    assertEquals("call_conversation_id", operation.get("field_name").getAsString());
+    assertEquals("=", operation.get("operator").getAsString());
+    assertEquals(
+        JsonParser.parseString("[\"conv-1\",\"conv-2\"]"), operation.get("values"));
+  }
+
+  @Test
   void anIdThatWouldChangeThePathIsRefusedBeforeSending() {
     for (String id : new String[] {"", ".", ".."}) {
       assertThrows(IllegalArgumentException.class, () -> client.cdrs().get(id), "id \"" + id + "\"");

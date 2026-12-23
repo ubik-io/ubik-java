@@ -10,6 +10,7 @@ Copies of the OpenAPI files the developer site publishes (<https://ubik.io/en/de
 | billing-contacts.yaml | UBIK API billing contacts | <https://ubik.io/developers/openapi/billing-contacts.yaml> |
 | billing-invoices.yaml | UBIK API invoices | <https://ubik.io/developers/openapi/billing-invoices.yaml> |
 | billing-payments.yaml | UBIK API payments | <https://ubik.io/developers/openapi/billing-payments.yaml> |
+| call-conversations.yaml | UBIK API call conversations | <https://ubik.io/developers/openapi/call-conversations.yaml> |
 | call-history.yaml | UBIK API call history | <https://ubik.io/developers/openapi/call-history.yaml> |
 | contacts.yaml | UBIK API contacts | <https://ubik.io/developers/openapi/contacts.yaml> |
 | extensions.yaml | UBIK API extensions | <https://ubik.io/developers/openapi/extensions.yaml> |

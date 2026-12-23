@@ -1,6 +1,6 @@
 # ubik-java
 
-Java library for the UBIK API: call history and recordings, your organization and its users, phone numbers, phones, extensions, files and audio, virtual receptionists, music on hold, contacts, fax, billing, and webhooks.
+Java library for the UBIK API: call history and recordings, your organization and its users, phone numbers, phones, extensions, files and audio, virtual receptionists, music on hold, contacts, call conversations, fax, billing, and webhooks.
 
 Its API can still change until version 1.0.
 
@@ -94,6 +94,14 @@ ListCdrsRequest request = ListCdrsRequest.newBuilder()
 for (CdrItem cdr : client.cdrs().list(request).iterateAll()) {
   // every CDR of every page, newest first
 }
+```
+
+Find the calls of a conversation: with a call conversation id, the period has no default and no limit, but a period, resource or direction you set still applies.
+
+```java
+ListCdrsRequest request = ListCdrsRequest.newBuilder()
+    .addCallConversationId(callConversationId)
+    .build();
 ```
 
 ### One recording
@@ -433,6 +441,35 @@ subscription.close();
 ```
 
 Every API key can read and follow the organization's contacts. Adding, updating and removing need the right "Organization contacts: Read / Write". The server renews the websocket every 10 minutes: the next one opens before the old one closes, so the same notice can come twice; `onReconnect` is called only when notices may have been lost. A person's own contacts and contact views need a person signed in to a UBIK app, which this library can't do yet.
+
+### Call conversations
+
+A call's conversation holds its steps, its voicemail and recordings as they happen, and the messages people write about it. Its id is a call's `getCallConversationId()`, empty when the call has none.
+
+```java
+import io.ubik.callconversation.*;
+
+CallConversation conversation = client.callConversations().get(callConversationId);
+
+// Newest first, 50 per page: the pages are fetched as you go, and the loop stops after the last.
+for (Message message : client.callConversations().listMessages(callConversationId).iterateAll()) {
+  if (message.getMessageType() == MessageType.MARKDOWN) {
+    String text = (String) message.getPayload().get("markdown");
+  }
+}
+
+// Follow it: a notice names the conversation, never the message; list the messages again.
+Subscription subscription = client.callConversations().subscribe(callConversationId,
+    new SubscriptionListener<ChangeNotice>() {
+      @Override public void onUpdate(ChangeNotice notice) {
+        MessageList newest = client.callConversations().listMessages(notice.getId());
+      }
+      @Override public void onReconnect() { /* notices may have been lost: list the messages again */ }
+    });
+subscription.close();
+```
+
+Reading and following need the right "Call history: Read". A page of messages leads only to older ones: for new messages, list again or subscribe. To go on later from where you stopped, keep `getNextCursor()` and pass it to `listMessages(id, cursor)`. Each message type fills its payload with its own fields; every message UBIK writes carries a `message_key`: show one message per key. Writing messages, marking them read, reacting and inviting need a person signed in to a UBIK app, which this library can't do yet.
 
 ### Fax
 

@@ -83,6 +83,18 @@ class ListCdrsRequestTest {
   }
 
   @Test
+  void anEmptyCallConversationIdIsRefused() {
+    assertThrows(
+        IllegalArgumentException.class,
+        () -> ListCdrsRequest.newBuilder().addCallConversationId(""));
+    assertThrows(
+        NullPointerException.class, () -> ListCdrsRequest.newBuilder().addCallConversationId(null));
+    assertEquals(
+        java.util.List.of("conv-1"),
+        ListCdrsRequest.newBuilder().addCallConversationId("conv-1").build().getCallConversationIds());
+  }
+
+  @Test
   void aNewApiValueReadsAsUnrecognized() {
     assertEquals(Disposition.UNRECOGNIZED, Disposition.fromValue("SOMETHING_NEW"));
     assertEquals(Disposition.NO_ANSWER, Disposition.fromValue("NO_ANSWER"));

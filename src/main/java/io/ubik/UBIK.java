@@ -19,6 +19,7 @@ package io.ubik;
 import io.ubik.audio.AudioFiles;
 import io.ubik.billingaccount.BillingAccount;
 import io.ubik.billingcontact.BillingContacts;
+import io.ubik.callconversation.CallConversations;
 import io.ubik.cdr.Cdrs;
 import io.ubik.cdr.Recordings;
 import io.ubik.contact.Contacts;
@@ -59,6 +60,7 @@ public final class UBIK {
   private final Ivr ivr;
   private final Moh moh;
   private final Contacts contacts;
+  private final CallConversations callConversations;
   private final Faxes faxes;
   private final BillingAccount billingAccount;
   private final Invoices invoices;
@@ -101,6 +103,7 @@ public final class UBIK {
     this.ivr = new Ivr(transport);
     this.moh = new Moh(transport);
     this.contacts = new Contacts(transport);
+    this.callConversations = new CallConversations(transport);
     this.faxes = new Faxes(transport);
     this.billingAccount = new BillingAccount(transport);
     this.invoices = new Invoices(transport);
@@ -158,6 +161,14 @@ public final class UBIK {
   /** Your organization's contacts, which every member sees. */
   public Contacts contacts() {
     return contacts;
+  }
+
+  /**
+   * The conversations of your organization's calls: each call's steps, voicemail and recordings,
+   * and the messages people write about it.
+   */
+  public CallConversations callConversations() {
+    return callConversations;
   }
 
   /** Your organization's faxes, sent and received. */
