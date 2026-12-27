@@ -31,6 +31,7 @@ import io.ubik.user.GetUserResponse;
 import io.ubik.user.ListUserRequest;
 import io.ubik.user.ListUserResponse;
 import io.ubik.user.MfaMethod;
+import io.ubik.user.PictureSource;
 import io.ubik.user.UserSortField;
 import java.util.ArrayList;
 import java.util.List;
@@ -388,5 +389,28 @@ class UsersTest {
 
     assertEquals(MfaMethod.UNRECOGNIZED, user.getMfaConfigList().get(0).getMethod());
     assertEquals("SMS", user.getMfaConfigList().get(0).getMethodValue());
+  }
+
+  @Test
+  void thePictureSourceReadsAsItsConstantAndKeepsItsValue() {
+    Object[][] cases = {
+      {"", PictureSource.UNSPECIFIED},
+      {"UPLOAD", PictureSource.UPLOAD},
+      {"OAUTH2_GOOGLE", PictureSource.OAUTH2_GOOGLE},
+      {"OAUTH2_MICROSOFT", PictureSource.OAUTH2_MICROSOFT},
+      {"OTHER", PictureSource.UNRECOGNIZED},
+    };
+    for (Object[] c : cases) {
+      JsonObject example =
+          JsonParser.parseString(
+                  PublicOpenAPI.AUTH.getResponseExample(GET_TEMPLATE, "200", "application/json", null))
+              .getAsJsonObject();
+      example.addProperty("picture_source", (String) c[0]);
+
+      GetUserResponse user = Json.GSON.fromJson(example, GetUserResponse.class);
+
+      assertEquals(c[1], user.getPictureSource());
+      assertEquals(c[0], user.getPictureSourceValue());
+    }
   }
 }
