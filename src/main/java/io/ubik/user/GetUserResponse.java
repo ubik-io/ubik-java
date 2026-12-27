@@ -34,6 +34,8 @@ public final class GetUserResponse {
   private List<String> scopeList;
   @SerializedName("picture_url")
   private String pictureUrl;
+  @SerializedName("picture_source")
+  private String pictureSource;
   @SerializedName("last_activity_timestamp_milli")
   private long lastActivityTimestampMilli;
   @SerializedName("mfa_config_list")
@@ -77,10 +79,24 @@ public final class GetUserResponse {
   }
 
   /**
-   * The URL of the user's picture; "" when none.
+   * The address of the user's picture, {@code https://ubik.io/api/v1/auth/picture/{id}}; "" when none. A new picture gets a new address, so an address always shows the same picture and can be kept in a cache.
    */
   public String getPictureUrl() {
     return pictureUrl;
+  }
+
+  /**
+   * Where the picture comes from: UNSPECIFIED when there is none, UPLOAD when it was uploaded in UBIK, OAUTH2_GOOGLE or OAUTH2_MICROSOFT when it comes from the Google or Microsoft account the user signs in with.
+   *
+   * <p>PictureSource.UNRECOGNIZED for a value this library doesn't know; getPictureSourceValue() gives it.
+   */
+  public PictureSource getPictureSource() {
+    return PictureSource.fromValue(pictureSource);
+  }
+
+  /** The picture's source as the API sent it. */
+  public String getPictureSourceValue() {
+    return pictureSource;
   }
 
   /**

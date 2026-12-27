@@ -29,6 +29,7 @@ import io.ubik.user.ListUserRequest;
 import io.ubik.user.ListUserResponse;
 import io.ubik.user.MfaConfig;
 import io.ubik.user.MfaMethod;
+import io.ubik.user.PictureSource;
 import io.ubik.user.UserSortField;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
@@ -64,6 +65,7 @@ class OrgUserModelContractTest {
     assertEnum(Activation.class, values(org.get("Activation").getEnum()));
     Map<String, Schema> auth = PublicOpenAPI.AUTH.model().getComponents().getSchemas();
     assertEnum(MfaMethod.class, values(property(auth, "MFAConfig", "method").getEnum()));
+    assertEnum(PictureSource.class, values(property(auth, "GetUserResponse", "picture_source").getEnum()));
     assertEnum(Operator.class, values(property(auth, "Operation", "operator").getEnum()));
     // The sort also accepts "", which sorts by email: the library sends email.
     List<String> sort = values(property(auth, "Sort", "field_name").getEnum());
