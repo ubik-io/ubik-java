@@ -21,6 +21,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.ubik.examples.AudioFileExamples;
+import io.ubik.examples.CallConversationExamples;
 import io.ubik.examples.ContactExamples;
 import io.ubik.examples.FaxExamples;
 import io.ubik.examples.FileExamples;
@@ -43,7 +44,8 @@ class ContactFileExamplesTest extends ReferenceExamplesTestBase {
           "contact-search", "contact-list", "contact-get", "contact-add", "contact-update",
           "contact-subscribe", "contact-remove", "fax-list", "fax-get", "fax-link", "file-list",
           "file-get", "file-add", "file-upload", "file-subscribe", "file-remove",
-          "audio-file-convert", "audio-file-subscribe");
+          "audio-file-convert", "audio-file-subscribe", "call-conversation-get",
+          "call-conversation-messages", "call-conversation-subscribe");
 
   private static final long WAIT = 5000;
 
@@ -61,6 +63,12 @@ class ContactFileExamplesTest extends ReferenceExamplesTestBase {
         return "client.audio().add(";
       case "audio-file-subscribe":
         return "client.audio().subscribe(";
+      case "call-conversation-messages":
+        return "client.callConversations().listMessages(";
+      case "call-conversation-get":
+        return "client.callConversations().get(";
+      case "call-conversation-subscribe":
+        return "client.callConversations().subscribe(";
       default:
         break;
     }
@@ -76,7 +84,9 @@ class ContactFileExamplesTest extends ReferenceExamplesTestBase {
   @Override
   boolean mayAlsoShow(String id, String other) {
     // The contact listener reads the changed contact again.
-    return id.equals("contact-subscribe") && other.equals("contact-get");
+    // The conversation listener lists the messages again.
+    return (id.equals("contact-subscribe") && other.equals("contact-get"))
+        || (id.equals("call-conversation-subscribe") && other.equals("call-conversation-messages"));
   }
 
   @Override
@@ -97,6 +107,16 @@ class ContactFileExamplesTest extends ReferenceExamplesTestBase {
     check(f, "POST", "/api/v1/contact", "/api/v1/contact", () -> ContactExamples.add(client));
     check(f, "PATCH", one, "/api/v1/contact/contact-2", () -> ContactExamples.update(client, "contact-2"));
     check(f, "DELETE", one, "/api/v1/contact/contact-3", () -> ContactExamples.remove(client, "contact-3"));
+  }
+
+  @Test
+  void callConversations() {
+    PublicOpenAPI f = PublicOpenAPI.CALL_CONVERSATIONS;
+    String one = "/api/v1/call-conversation/{call_conversation_id}";
+    check(f, "GET", one, "/api/v1/call-conversation/conv-1",
+        () -> CallConversationExamples.get(client, "conv-1"));
+    check(f, "GET", one + "/messages/list", "/api/v1/call-conversation/conv-2/messages/list",
+        () -> CallConversationExamples.messages(client, "conv-2"));
   }
 
   @Test
@@ -179,6 +199,20 @@ class ContactFileExamplesTest extends ReferenceExamplesTestBase {
     return com.google.gson.JsonParser.parseString(
             new String(java.util.Base64.getDecoder().decode(data), StandardCharsets.UTF_8))
         .getAsJsonObject().get("id").getAsString();
+  }
+
+  @Test
+  void callConversationSubscription() throws Exception {
+    String template = "/api/v1/call-conversation/{call_conversation_id}/subscribe";
+    String id = data(PublicOpenAPI.CALL_CONVERSATIONS, template).get("id").getAsString();
+    String list = PublicOpenAPI.CALL_CONVERSATIONS.getResponseExample(
+        "/api/v1/call-conversation/{call_conversation_id}/messages/list", "200", "application/json", null);
+    String printed = subscription(PublicOpenAPI.CALL_CONVERSATIONS, template,
+        "/api/v1/call-conversation/" + id + "/subscribe",
+        c -> CallConversationExamples.subscribe(c, id),
+        ws -> ws.route("/api/v1/call-conversation/" + id + "/messages/list", 200, "application/json", list));
+    int count = com.google.gson.JsonParser.parseString(list).getAsJsonObject().getAsJsonArray("messages").size();
+    assertEquals("messages: " + count, printed.strip());
   }
 
   @Test

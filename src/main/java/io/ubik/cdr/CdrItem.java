@@ -25,6 +25,8 @@ public final class CdrItem {
 
   @SerializedName("id")
   private String id;
+  @SerializedName("call_conversation_id")
+  private String callConversationId;
   @SerializedName("org_id")
   private String orgId;
   @SerializedName("direction")
@@ -67,6 +69,14 @@ public final class CdrItem {
    */
   public String getId() {
     return id;
+  }
+
+  /**
+   * The id of the call's conversation; empty when the call has none. Read it with
+   * {@code client.callConversations()}.
+   */
+  public String getCallConversationId() {
+    return callConversationId;
   }
 
   /**

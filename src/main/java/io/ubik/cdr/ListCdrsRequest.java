@@ -39,6 +39,10 @@ import java.util.Set;
  * <p>Without a lower bound on start_timestamp_milli, the API lists the 31 days
  * before the upper bound, or before now when there is none. The period may
  * span at most 93 days.
+ *
+ * <p>With a call conversation id ({@link Builder#addCallConversationId}), the
+ * period has no default and no limit; a period, resource or direction you set
+ * still applies. A conversation may give more than one CDR.
  */
 public final class ListCdrsRequest {
 
@@ -50,6 +54,7 @@ public final class ListCdrsRequest {
   private final List<Operator> startTimestampMilliOperators;
   private final List<Long> startTimestampMilliValues;
   private final List<Direction> directions;
+  private final List<String> callConversationIds;
   private final boolean isAscending;
   private final int nbPerPage;
   private final int page;
@@ -60,6 +65,7 @@ public final class ListCdrsRequest {
     this.startTimestampMilliOperators = new ArrayList<>(builder.startTimestampMilliOperators);
     this.startTimestampMilliValues = new ArrayList<>(builder.startTimestampMilliValues);
     this.directions = new ArrayList<>(builder.directions);
+    this.callConversationIds = new ArrayList<>(builder.callConversationIds);
     this.isAscending = builder.isAscending;
     this.nbPerPage = builder.nbPerPage;
     this.page = builder.page;
@@ -83,6 +89,11 @@ public final class ListCdrsRequest {
   /** The call directions kept; empty for all. */
   public List<Direction> getDirections() {
     return Collections.unmodifiableList(directions);
+  }
+
+  /** The call conversation ids kept; empty for all. */
+  public List<String> getCallConversationIds() {
+    return Collections.unmodifiableList(callConversationIds);
   }
 
   /** Oldest first when true; newest first otherwise. */
@@ -119,6 +130,9 @@ public final class ListCdrsRequest {
       }
       query.add("direction", Operator.EQUAL, values);
     }
+    if (!callConversationIds.isEmpty()) {
+      query.add("call_conversation_id", Operator.EQUAL, callConversationIds);
+    }
 
     JsonObject body = new JsonObject();
     body.addProperty("org_id", orgId);
@@ -136,6 +150,7 @@ public final class ListCdrsRequest {
     private final List<Operator> startTimestampMilliOperators = new ArrayList<>();
     private final List<Long> startTimestampMilliValues = new ArrayList<>();
     private final Set<Direction> directions = new LinkedHashSet<>();
+    private final Set<String> callConversationIds = new LinkedHashSet<>();
     private boolean isAscending;
     private int nbPerPage = MAX_NB_PER_PAGE;
     private int page = 1;
@@ -175,6 +190,22 @@ public final class ListCdrsRequest {
         throw new IllegalArgumentException("direction can't be UNRECOGNIZED");
       }
       directions.add(direction);
+      return this;
+    }
+
+    /**
+     * Keeps the calls of this conversation, such as a {@link CdrItem#getCallConversationId()};
+     * call it again to keep several. With it, the period has no default and no limit.
+     *
+     * @throws NullPointerException when the id is null
+     * @throws IllegalArgumentException when the id is empty
+     */
+    public Builder addCallConversationId(String callConversationId) {
+      Objects.requireNonNull(callConversationId, "callConversationId");
+      if (callConversationId.isEmpty()) {
+        throw new IllegalArgumentException("callConversationId can't be empty");
+      }
+      callConversationIds.add(callConversationId);
       return this;
     }
 
