@@ -27,7 +27,7 @@ public final class ClientSetup {
 
   private ClientSetup() {}
 
-  /** @param keyFile the API key file, for example ubik-api-key.json */
+  /** @param keyFile the API key file, for example UBIK-CleAPI-3f6c2a91.json */
   public static UBIK create(Path keyFile) throws IOException {
     // [START client-setup]
     ApiKeyCredentials credentials = ApiKeyCredentials.fromFile(keyFile);
