@@ -175,33 +175,27 @@ public final class Contacts {
    * twice. {@link SubscriptionListener#onReconnect} is called when notices may have been lost
    * (the websocket dropped): read what you show again.
    *
-   * @return once the websocket is open
-   * @throws io.ubik.PermissionDeniedException when the token isn't a member of the organization
-   * @throws io.ubik.ConnectionException when no opening got an answer, three times
-   * @throws UBIKException for any other refusal
-   */
-  public Subscription subscribe(SubscriptionListener<ChangeNotice> listener) {
-    return subscribe(listener, Collections.emptyMap());
-  }
-
-  /**
-   * Follows the organization's contacts as {@link #subscribe(SubscriptionListener)}, and gets the
-   * list's change number at each opening of the websocket ({@link ContactListener#onSeq}), so an
-   * app that keeps a copy of the contacts reads them only when they changed.
+   * <p>Give a {@link ContactListener} to also get the list's change number at each opening
+   * ({@link ContactListener#onSeq}): an app that keeps a copy of the contacts then reads them only
+   * when they changed.
    *
    * @return once the websocket is open
    * @throws io.ubik.PermissionDeniedException when the token isn't a member of the organization
    * @throws io.ubik.ConnectionException when no opening got an answer, three times
    * @throws UBIKException for any other refusal
    */
-  public Subscription subscribe(ContactListener listener) {
+  public Subscription subscribe(SubscriptionListener<ChangeNotice> listener) {
+    if (!(listener instanceof ContactListener)) {
+      return subscribe(listener, Collections.emptyMap());
+    }
+    ContactListener contactListener = (ContactListener) listener;
     return subscribe(
         listener,
         Collections.singletonMap(
             "SEQ",
             data -> {
               SeqList seqList = Json.GSON.fromJson(data, SeqList.class);
-              listener.onSeq(Collections.unmodifiableList(seqList.seqList));
+              contactListener.onSeq(Collections.unmodifiableList(seqList.seqList));
             }));
   }
 

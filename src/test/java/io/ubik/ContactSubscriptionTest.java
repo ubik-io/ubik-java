@@ -267,6 +267,22 @@ class ContactSubscriptionTest {
   }
 
   @Test
+  void theNumberComesOnARenewalWhateverTheListenersDeclaredType() throws Exception {
+    Calls listener = new Calls();
+    SubscriptionListener<ChangeNotice> declared = listener;
+    try (Subscription subscription = client.contacts().subscribe(declared)) {
+      WsServer.Peer first = server.nextPeer(PATH, WAIT);
+      first.send(seq(1));
+      assertEquals("1 CONTACT o 1", listener.next());
+      first.send(reconnectSoon("{\"close_in_ms\":30000}"));
+      WsServer.Peer second = server.nextPeer(PATH, WAIT);
+      second.send(seq(2));
+      assertEquals("1 CONTACT o 2", listener.next());
+      assertNull(listener.calls.poll(QUIET, TimeUnit.MILLISECONDS), "no onReconnect: nothing was missed");
+    }
+  }
+
+  @Test
   void aListenerWithoutOnSeqStillGetsTheNotices() throws Exception {
     BlockingQueue<Long> seqs = new LinkedBlockingQueue<>();
     try (Subscription subscription = subscribe();

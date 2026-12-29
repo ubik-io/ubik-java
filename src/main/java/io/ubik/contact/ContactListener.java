@@ -20,7 +20,7 @@ import io.ubik.SubscriptionListener;
 import java.util.List;
 
 /**
- * What {@link Contacts#subscribe(ContactListener)} calls: the notices, and the list's change
+ * What {@link Contacts#subscribe} calls: the notices, and the list's change
  * number, which lets an app that keeps a copy of the contacts read them only when they changed.
  */
 public interface ContactListener extends SubscriptionListener<ChangeNotice> {
@@ -37,9 +37,15 @@ public interface ContactListener extends SubscriptionListener<ChangeNotice> {
    *
    * <p>A notice's {@link ChangeNotice#getSeq} becomes your number only when it is yours plus one
    * and you have read the contact again; otherwise keep yours, and the next onSeq tells you to
-   * read the list. Notices can come before onSeq, and out of order. When the number can't be read,
-   * onSeq isn't called for that websocket: after {@link #onReconnect}, read the list if onSeq
-   * doesn't come. Does nothing by default.
+   * read the list. Notices can come before onSeq, and out of order.
+   *
+   * <p>The listener is called one call at a time, so reads made in it are in order. If you hand
+   * them to other threads, still do them one at a time, in the order the calls come: a late answer
+   * must not replace a newer one.
+   *
+   * <p>When the number can't be read, onSeq isn't called: read the list if it hasn't come a few
+   * seconds after subscribe() or {@link #onReconnect}. (When a websocket is renewed, it can come
+   * before onReconnect.) Does nothing by default.
    */
   default void onSeq(List<ListSeq> seqList) {}
 }
