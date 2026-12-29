@@ -158,7 +158,7 @@ class BillingIdentitiesTest {
 
   @Test
   void aRemovedBillingIdentityIsANotFoundException() {
-    server.route(PATH + "/gone", 404, "text/plain", "billing_identity not found");
+    server.route(PATH + "/gone", 404, "text/plain", "Billing identity does not exist");
     assertThrows(NotFoundException.class, () -> client.billingIdentities().get("gone"));
   }
 

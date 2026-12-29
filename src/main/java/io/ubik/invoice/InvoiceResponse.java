@@ -171,7 +171,7 @@ public final class InvoiceResponse {
   }
 
   /**
-   * The invoice split by billing identity, by name, the costs under none last. Their amounts add up to the invoice's, line by line and tax by tax. Empty when the invoice isn't split.
+   * The invoice split by billing identity, by name, the costs under none last. Their amounts add up to the invoice's, line by line and tax by tax. Empty when the invoice isn't split. That is the case when, as it was made, your organization had no billing identity and the invoice had no cost of a removed one. An equipment order's invoice and an invoice from UBIK's previous platform are never split.
    */
   public List<InvoiceBillingIdentityResponse> getBillingIdentities() {
     return billingIdentities == null ? Collections.emptyList() : Collections.unmodifiableList(billingIdentities);

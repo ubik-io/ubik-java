@@ -187,7 +187,7 @@ for (InvoiceBillingIdentityResponse part : client.invoices().get(invoiceId).getB
 }
 ```
 
-Every API key can read the billing identities. Only an administrator adds, renames or removes one, in UBIK.
+Every API key can read the billing identities; the invoices need the right "Billing: Read". Only an administrator adds, renames or removes a billing identity, or changes a phone number's, in UBIK.
 
 ### Users
 
