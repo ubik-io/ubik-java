@@ -592,7 +592,8 @@ public final class ReconnectingSubscription<T> implements Subscription {
     Retiring next = new Retiring(old, successor, System.nanoTime(), closesAt);
     retiring = next;
     long waitMs =
-        TimeUnit.NANOSECONDS.toMillis(Math.max(0, closesAt - System.nanoTime()))
+        // Rounded up: never before the margin has passed.
+        TimeUnit.NANOSECONDS.toMillis(Math.max(0, closesAt - System.nanoTime()) + 999_999)
             + settings.renewalCloseMargin.toMillis();
     next.timer = schedule(this::retired, waitMs);
   }
