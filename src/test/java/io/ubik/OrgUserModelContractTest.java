@@ -23,7 +23,9 @@ import io.swagger.v3.oas.models.media.Schema;
 import io.ubik.cdr.Operator;
 import io.ubik.org.Activation;
 import io.ubik.org.Address;
+import io.ubik.org.BillingIdentity;
 import io.ubik.org.GetOrgResponse;
+import io.ubik.org.ListBillingIdentityResponse;
 import io.ubik.user.GetUserResponse;
 import io.ubik.user.ListUserRequest;
 import io.ubik.user.ListUserResponse;
@@ -51,6 +53,8 @@ class OrgUserModelContractTest {
     Map<String, Class<?>> org = new LinkedHashMap<>();
     org.put("GetOrgResponse", GetOrgResponse.class);
     org.put("Address", Address.class);
+    org.put("BillingIdentity", BillingIdentity.class);
+    org.put("ListBillingIdentityResponse", ListBillingIdentityResponse.class);
     assertModels(PublicOpenAPI.ORG, org);
     Map<String, Class<?>> user = new LinkedHashMap<>();
     user.put("GetUserResponse", GetUserResponse.class);

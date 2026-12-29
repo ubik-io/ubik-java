@@ -30,6 +30,7 @@ import io.ubik.ivr.Ivr;
 import io.ubik.moh.Moh;
 import io.ubik.internal.TokenSource;
 import io.ubik.internal.Transport;
+import io.ubik.org.BillingIdentities;
 import io.ubik.org.Org;
 import io.ubik.payment.Payments;
 import io.ubik.phone.Phones;
@@ -53,6 +54,7 @@ public final class UBIK {
   private final Cdrs cdrs;
   private final Recordings recordings;
   private final Org org;
+  private final BillingIdentities billingIdentities;
   private final Users users;
   private final PhoneNumbers phoneNumbers;
   private final Phones phones;
@@ -96,6 +98,7 @@ public final class UBIK {
     this.cdrs = new Cdrs(transport);
     this.recordings = new Recordings(transport);
     this.org = new Org(transport);
+    this.billingIdentities = new BillingIdentities(transport);
     this.users = new Users(transport);
     this.phoneNumbers = new PhoneNumbers(transport);
     this.phones = new Phones(transport);
@@ -126,6 +129,11 @@ public final class UBIK {
   /** Your organization. */
   public Org org() {
     return org;
+  }
+
+  /** Your organization's billing identities, which its invoices are split between. */
+  public BillingIdentities billingIdentities() {
+    return billingIdentities;
   }
 
   /** The users of your organization. */

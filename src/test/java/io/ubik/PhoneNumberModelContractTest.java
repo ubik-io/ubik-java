@@ -68,6 +68,7 @@ class PhoneNumberModelContractTest {
     for (String[] pair :
         new String[][] {
           {"GetPhoneNumberResponse", "GetPhoneNumberResponse"},
+          {"GetPhoneNumberResponseBillingIdentity", "GetPhoneNumberResponseBillingIdentity"},
           {"PublicListPhoneNumberResponse", "PublicListPhoneNumberResponse"},
           {"PublicIncomingCalls", "PublicIncomingCalls"},
           {"IncomingCallsExtension", "IncomingCallsExtension"},

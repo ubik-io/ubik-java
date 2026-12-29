@@ -102,16 +102,37 @@ public final class Invoices {
    * @throws UBIKException for any other refusal or a network error
    */
   public DocumentResponse getDocument(String id, Language language) {
+    return document(documentRequest(id, language));
+  }
+
+  /**
+   * One billing identity's part of the invoice as a web page: its charges and taxes, then their
+   * detail.
+   *
+   * @param language the page's language, FR or EN
+   * @param billingIdentityId the id of one of {@link InvoiceResponse#getBillingIdentities()}; empty
+   *     for the costs under no billing identity
+   * @throws IllegalArgumentException before sending, as {@link #getDocument(String, Language)}
+   * @throws io.ubik.NotFoundException as {@link #getDocument(String, Language)}, or when the
+   *     invoice has no part under this billing identity
+   * @throws UBIKException for any other refusal or a network error
+   */
+  public DocumentResponse getDocument(String id, Language language, String billingIdentityId) {
+    Objects.requireNonNull(billingIdentityId, "billingIdentityId");
+    return document(documentRequest(id, language).query("billing_identity_id", billingIdentityId));
+  }
+
+  private ApiRequest documentRequest(String id, Language language) {
     String lang = languageValue(language);
     String orgId = transport.getOrgId();
-    return transport
-        .send(
-            ApiRequest.of(
-                    "GET", INVOICE_PATH + ApiRequest.segment(id, "id") + "/document", readScope(orgId))
-                .query("org_id", orgId)
-                .query("lang", lang))
-        .check()
-        .parse(DocumentResponse.class);
+    return ApiRequest.of(
+            "GET", INVOICE_PATH + ApiRequest.segment(id, "id") + "/document", readScope(orgId))
+        .query("org_id", orgId)
+        .query("lang", lang);
+  }
+
+  private DocumentResponse document(ApiRequest request) {
+    return transport.send(request).check().parse(DocumentResponse.class);
   }
 
   /**

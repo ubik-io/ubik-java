@@ -52,6 +52,8 @@ public final class GetPhoneNumberResponse {
   private Address emergencyAddress;
   @SerializedName("fax_settings")
   private FaxSettings faxSettings;
+  @SerializedName("billing_identity")
+  private GetPhoneNumberResponseBillingIdentity billingIdentity;
 
   private GetPhoneNumberResponse() {}
 
@@ -172,5 +174,12 @@ public final class GetPhoneNumberResponse {
    */
   public FaxSettings getFaxSettings() {
     return faxSettings;
+  }
+
+  /**
+   * The billing identity the phone number's costs go to; null when they aren't categorized.
+   */
+  public GetPhoneNumberResponseBillingIdentity getBillingIdentity() {
+    return billingIdentity;
   }
 }

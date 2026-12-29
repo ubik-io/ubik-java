@@ -165,6 +165,30 @@ boolean suspended = org.getSuspended();
 Activation activation = org.getActivation(); // ONBOARDING ... ACTIVE, DELETED
 ```
 
+An organization made of several businesses has one billing identity per business, and its invoice is split between them:
+
+```java
+import io.ubik.cdr.Operator;
+import io.ubik.invoice.*;
+import io.ubik.org.BillingIdentity;
+import io.ubik.phonenumber.*;
+
+for (BillingIdentity identity : client.billingIdentities().list().iterateAll()) {
+  // The phone numbers whose costs go to it; an empty id finds those without one.
+  Page<GetPhoneNumberResponse> numbers = client.phoneNumbers().list(ListPhoneNumberRequest.newBuilder()
+      .setBillingIdentityId(Operator.EQUAL, identity.getId())
+      .build());
+}
+
+// Each part of an invoice; empty when the invoice isn't split.
+for (InvoiceBillingIdentityResponse part : client.invoices().get(invoiceId).getBillingIdentities()) {
+  long totalCents = part.getTotalCents(); // its share, taxes included
+  DocumentResponse page = client.invoices().getDocument(invoiceId, Language.EN, part.getId());
+}
+```
+
+Every API key can read the billing identities. Only an administrator adds, renames or removes one, in UBIK.
+
 ### Users
 
 ```java

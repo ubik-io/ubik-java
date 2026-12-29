@@ -48,7 +48,7 @@ class TelephonyExamplesTest extends ReferenceExamplesTestBase {
           "moh-system-download", "phone-number-search", "phone-number-list", "phone-number-get",
           "phone-number-update", "phone-number-remove", "phone-number-check-emergency-address",
           "phone-search", "phone-list", "phone-get", "phone-add", "phone-update", "phone-remove",
-          "org-get", "user-search", "user-list", "user-get");
+          "org-get", "billing-identity-list", "billing-identity-get", "user-search", "user-list", "user-get");
 
   @Override
   List<String> ids() {
@@ -64,6 +64,8 @@ class TelephonyExamplesTest extends ReferenceExamplesTestBase {
       {"moh-system-list", "moh().listSystemAudio("}, {"moh-system-download", "moh().downloadSystemAudio("},
       {"phone-number-check-emergency-address", "phoneNumbers().checkEmergencyAddress("},
       {"org-get", "org().get("},
+      {"billing-identity-list", "billingIdentities().list("},
+      {"billing-identity-get", "billingIdentities().get("},
     };
     for (String[] s : services) {
       if (s[0].equals(id)) {
@@ -174,6 +176,11 @@ class TelephonyExamplesTest extends ReferenceExamplesTestBase {
   void organizationAndUsers() {
     check(PublicOpenAPI.ORG, "GET", "/api/v1/org/{org_id}", "/api/v1/org/" + TestKeys.ORG_ID,
         () -> OrgExamples.get(client));
+    String identities = "/api/v1/org/" + TestKeys.ORG_ID + "/billing-identity";
+    check(PublicOpenAPI.ORG, "POST", "/api/v1/org/{org_id}/billing-identity/list", identities + "/list",
+        () -> OrgExamples.listBillingIdentities(client));
+    check(PublicOpenAPI.ORG, "GET", "/api/v1/org/{org_id}/billing-identity/{billing_identity_id}",
+        identities + "/identity-1", () -> OrgExamples.getBillingIdentity(client, "identity-1"));
     PublicOpenAPI f = PublicOpenAPI.AUTH;
     check(f, "POST", "/api/v1/auth/user/search", "/api/v1/auth/user/search", () -> UserExamples.search(client));
     check(f, "POST", "/api/v1/auth/user/list", "/api/v1/auth/user/list", () -> UserExamples.list(client));
