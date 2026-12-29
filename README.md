@@ -1,6 +1,6 @@
 # ubik-java
 
-Java library for the UBIK API: call history and recordings, your organization and its users, phone numbers, phones, extensions, files and audio, virtual receptionists, music on hold, contacts, call conversations, fax, billing, and webhooks.
+Java library for the UBIK API: call history and recordings, your organization and its users, phone numbers, phones, phone system users, extensions, files and audio, virtual receptionists, music on hold, contacts, call conversations, fax, billing, and webhooks.
 
 Its API can still change until version 1.0.
 
@@ -191,6 +191,8 @@ Every API key can read the billing identities; the invoices need the right "Bill
 
 ### Users
 
+The login accounts people sign in to UBIK with. The people your phones and extensions belong to are the [phone system users](#phone-system-users).
+
 ```java
 // Search, as typed in a search box: the first 100 matches, best first.
 ListUserResponse found = client.users().search("julie");
@@ -282,6 +284,33 @@ client.phones().remove(phoneId); // with its SIP password; can't be undone
 ```
 
 Every API key can read the phones. Adding, updating and removing need the right "Phones: Read / Write". Giving a phone another user, or removing its user, turns call recording off unless the same update sets it. Turning recording on for a phone without a user, or whose user lacks the call recording add-on, is refused with a 409.
+
+### Phone system users
+
+The people of your organization, whose phones and extensions these are. They aren't the login accounts people sign in to UBIK with ([Users](#users)): a phone system user may be linked to one, or have none.
+
+```java
+import io.ubik.cdr.Operator;
+import io.ubik.phonesystemuser.*;
+
+// Search, as typed in a search box: the first 100 matches.
+ListUserResponse found = client.phoneSystemUsers().search("Julie");
+
+// Every user, by name, or filtered and sorted; here the users of one billing identity.
+// An empty id finds the users without one.
+ListUserRequest ofIdentity = ListUserRequest.newBuilder()
+    .setBillingIdentityId(Operator.EQUAL, billingIdentityId)
+    .build();
+for (GetUserResponse user : client.phoneSystemUsers().list(ofIdentity).iterateAll()) {
+  String name = user.getFullname();
+}
+
+GetUserResponse user = client.phoneSystemUsers().get(userId);
+GetUserResponseAuthUser account = user.getAuthUser(); // its login account; null without one
+GetUserResponseBillingIdentity identity = user.getBillingIdentity(); // null when its costs aren't categorized
+```
+
+Every API key can read the phone system users. Only an administrator adds, changes or removes one, in UBIK. In a search's answer, the language is always empty, the call recording add-on always false and its time always 0: read them with `get` or `list`.
 
 ### Extensions
 

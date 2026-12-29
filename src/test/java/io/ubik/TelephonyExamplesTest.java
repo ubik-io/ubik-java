@@ -26,6 +26,7 @@ import io.ubik.examples.MohExamples;
 import io.ubik.examples.OrgExamples;
 import io.ubik.examples.PhoneExamples;
 import io.ubik.examples.PhoneNumberExamples;
+import io.ubik.examples.PhoneSystemUserExamples;
 import io.ubik.examples.RecordingExamples;
 import io.ubik.examples.UserExamples;
 import java.nio.file.Files;
@@ -34,7 +35,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * The reference pages' examples for call history, extensions, virtual receptionists, music on
- * hold, phone numbers, phones, the organization and its users: each one runs against the test
+ * hold, phone numbers, phones, phone system users, the organization and its users: each one runs against the test
  * server, which answers with the published OpenAPI example, and sends a request the file accepts.
  */
 class TelephonyExamplesTest extends ReferenceExamplesTestBase {
@@ -48,6 +49,7 @@ class TelephonyExamplesTest extends ReferenceExamplesTestBase {
           "moh-system-download", "phone-number-search", "phone-number-list", "phone-number-get",
           "phone-number-update", "phone-number-remove", "phone-number-check-emergency-address",
           "phone-search", "phone-list", "phone-get", "phone-add", "phone-update", "phone-remove",
+          "phone-system-user-search", "phone-system-user-list", "phone-system-user-get",
           "org-get", "billing-identity-list", "billing-identity-get", "user-search", "user-list", "user-get");
 
   @Override
@@ -74,7 +76,8 @@ class TelephonyExamplesTest extends ReferenceExamplesTestBase {
     }
     String[][] prefixes = {
       {"extension-", "extensions()"}, {"ivr-", "ivr()"}, {"moh-", "moh()"},
-      {"phone-number-", "phoneNumbers()"}, {"phone-", "phones()"}, {"user-", "users()"},
+      {"phone-number-", "phoneNumbers()"},
+      {"phone-system-user-", "phoneSystemUsers()"}, {"phone-", "phones()"}, {"user-", "users()"},
     };
     for (String[] p : prefixes) {
       if (id.startsWith(p[0])) {
@@ -170,6 +173,16 @@ class TelephonyExamplesTest extends ReferenceExamplesTestBase {
     check(f, "POST", "/api/v1/phone/profile", "/api/v1/phone/profile", () -> PhoneExamples.add(client));
     check(f, "PATCH", one, "/api/v1/phone/profile/phone-2", () -> PhoneExamples.update(client, "phone-2", "user-1"));
     check(f, "DELETE", one, "/api/v1/phone/profile/phone-3", () -> PhoneExamples.remove(client, "phone-3"));
+  }
+
+  @Test
+  void phoneSystemUsers() {
+    PublicOpenAPI f = PublicOpenAPI.PHONE_SYSTEM_USER;
+    check(f, "GET", "/api/v1/user/search", "/api/v1/user/search", () -> PhoneSystemUserExamples.search(client));
+    check(f, "POST", "/api/v1/user/list", "/api/v1/user/list",
+        () -> PhoneSystemUserExamples.list(client, "identity-1"));
+    check(f, "GET", "/api/v1/user/{user_id}", "/api/v1/user/user-1",
+        () -> PhoneSystemUserExamples.get(client, "user-1"));
   }
 
   @Test

@@ -35,6 +35,7 @@ import io.ubik.org.Org;
 import io.ubik.payment.Payments;
 import io.ubik.phone.Phones;
 import io.ubik.phonenumber.PhoneNumbers;
+import io.ubik.phonesystemuser.PhoneSystemUsers;
 import io.ubik.storage.FileStorage;
 import io.ubik.user.Users;
 import java.net.http.HttpClient;
@@ -58,6 +59,7 @@ public final class UBIK {
   private final Users users;
   private final PhoneNumbers phoneNumbers;
   private final Phones phones;
+  private final PhoneSystemUsers phoneSystemUsers;
   private final Extensions extensions;
   private final Ivr ivr;
   private final Moh moh;
@@ -102,6 +104,7 @@ public final class UBIK {
     this.users = new Users(transport);
     this.phoneNumbers = new PhoneNumbers(transport);
     this.phones = new Phones(transport);
+    this.phoneSystemUsers = new PhoneSystemUsers(transport);
     this.extensions = new Extensions(transport);
     this.ivr = new Ivr(transport);
     this.moh = new Moh(transport);
@@ -136,7 +139,10 @@ public final class UBIK {
     return billingIdentities;
   }
 
-  /** The users of your organization. */
+  /**
+   * The users of your organization: the login accounts people sign in with. The
+   * people its phones and extensions belong to are {@link #phoneSystemUsers()}.
+   */
   public Users users() {
     return users;
   }
@@ -149,6 +155,14 @@ public final class UBIK {
   /** The phones of your organization. */
   public Phones phones() {
     return phones;
+  }
+
+  /**
+   * The phone system's users: the people its phones and extensions belong to.
+   * The login accounts people sign in with are {@link #users()}.
+   */
+  public PhoneSystemUsers phoneSystemUsers() {
+    return phoneSystemUsers;
   }
 
   /** The extensions of your organization. */

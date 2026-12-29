@@ -19,6 +19,7 @@ Copies of the OpenAPI files the developer site publishes (<https://ubik.io/en/de
 | music-on-hold.yaml | UBIK API music on hold | <https://ubik.io/developers/openapi/music-on-hold.yaml> |
 | organization.yaml | UBIK API organization | <https://ubik.io/developers/openapi/organization.yaml> |
 | phone-numbers.yaml | UBIK API phone numbers | <https://ubik.io/developers/openapi/phone-numbers.yaml> |
+| phone-system-users.yaml | UBIK API users (of the phone system; the login accounts are in authentication.yaml) | <https://ubik.io/developers/openapi/phone-system-users.yaml> |
 | phones.yaml | UBIK API phones | <https://ubik.io/developers/openapi/phones.yaml> |
 | virtual-receptionists.yaml | UBIK API virtual receptionists | <https://ubik.io/developers/openapi/virtual-receptionists.yaml> |
 | webhooks.yaml | UBIK webhooks | <https://ubik.io/developers/openapi/webhooks.yaml> |
