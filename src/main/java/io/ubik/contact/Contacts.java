@@ -16,16 +16,21 @@
 
 package io.ubik.contact;
 
-import io.ubik.Page;
+import com.google.gson.annotations.SerializedName;
 import io.ubik.Subscription;
 import io.ubik.SubscriptionListener;
 import io.ubik.UBIKException;
 import io.ubik.internal.ApiRequest;
 import io.ubik.internal.PageImpl;
+import io.ubik.internal.Json;
 import io.ubik.internal.ReconnectingSubscription;
 import io.ubik.internal.Text;
 import io.ubik.internal.Transport;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.function.Consumer;
 
 /**
  * Your organization's contacts, which every member sees. Get it with {@code client.contacts()}.
@@ -79,21 +84,21 @@ public final class Contacts {
 
   /**
    * The first page of the contacts, by creation time from the oldest, 100 per page. Use
-   * {@link Page#iterateAll()} for every page.
+   * {@link ContactPage#iterateAll()} for every page.
    *
    * @throws UBIKException for any refusal or a network error
    */
-  public Page<Contact> list() {
+  public ContactPage list() {
     return list(ListContactRequest.newBuilder().build());
   }
 
   /**
    * The first page of the contacts the request selects, in its order. Use
-   * {@link Page#iterateAll()} for every page.
+   * {@link ContactPage#iterateAll()} for every page.
    *
    * @throws UBIKException for any refusal (400 names the cause) or a network error
    */
-  public Page<Contact> list(ListContactRequest request) {
+  public ContactPage list(ListContactRequest request) {
     Objects.requireNonNull(request, "request");
     return listPage(request, request.getPage());
   }
@@ -176,6 +181,38 @@ public final class Contacts {
    * @throws UBIKException for any other refusal
    */
   public Subscription subscribe(SubscriptionListener<ChangeNotice> listener) {
+    return subscribe(listener, Collections.emptyMap());
+  }
+
+  /**
+   * Follows the organization's contacts as {@link #subscribe(SubscriptionListener)}, and gets the
+   * list's change number at each opening of the websocket ({@link ContactListener#onSeq}), so an
+   * app that keeps a copy of the contacts reads them only when they changed.
+   *
+   * @return once the websocket is open
+   * @throws io.ubik.PermissionDeniedException when the token isn't a member of the organization
+   * @throws io.ubik.ConnectionException when no opening got an answer, three times
+   * @throws UBIKException for any other refusal
+   */
+  public Subscription subscribe(ContactListener listener) {
+    return subscribe(
+        listener,
+        Collections.singletonMap(
+            "SEQ",
+            data -> {
+              SeqList seqList = Json.GSON.fromJson(data, SeqList.class);
+              listener.onSeq(Collections.unmodifiableList(seqList.seqList));
+            }));
+  }
+
+  /** A SEQ message's data. */
+  private static final class SeqList {
+    @SerializedName("seq_list")
+    private List<ListSeq> seqList;
+  }
+
+  private Subscription subscribe(
+      SubscriptionListener<ChangeNotice> listener, Map<String, Consumer<String>> onMessage) {
     Objects.requireNonNull(listener, "listener");
     String orgId = transport.getOrgId();
     return ReconnectingSubscription.subscribe(
@@ -183,21 +220,24 @@ public final class Contacts {
         ApiRequest.of("GET", SUBSCRIBE_PATH, readScope(orgId)).query("org_id", orgId),
         SUBSCRIBE_PATH,
         ChangeNotice.class,
-        listener);
+        listener,
+        onMessage);
   }
 
   private static String contactPath(String id) {
     return "/api/v1/contact/" + ApiRequest.segment(id, "id");
   }
 
-  private Page<Contact> listPage(ListContactRequest request, int page) {
+  private ContactPage listPage(ListContactRequest request, int page) {
     String orgId = transport.getOrgId();
-    ListContactResponse body =
+    ListContactWithSeqResponse body =
         transport
             .send(ApiRequest.of("POST", "/api/v1/contact/list", readScope(orgId)).json(request.toJson(orgId, page)))
             .check()
-            .parse(ListContactResponse.class);
-    return new PageImpl<>(
-        body.getData(), body.getTotal(), page, request.getNbPerPage(), next -> listPage(request, next));
+            .parse(ListContactWithSeqResponse.class);
+    return new ContactPageImpl(
+        new PageImpl<>(
+            body.data, body.total, page, request.getNbPerPage(), next -> listPage(request, next)),
+        body.seq);
   }
 }

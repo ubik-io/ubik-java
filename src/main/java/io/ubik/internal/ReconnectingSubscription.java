@@ -28,6 +28,7 @@ import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 import java.util.Collections;
+import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
 import java.util.concurrent.CompletableFuture;
@@ -38,6 +39,7 @@ import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.ScheduledThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import java.util.function.Consumer;
 
 /**
  * Follows a subscribe route, as the TypeScript SDK does: opens its websocket
@@ -69,6 +71,8 @@ public final class ReconnectingSubscription<T> implements Subscription {
   private final String path;
   private final Class<T> type;
   private final SubscriptionListener<T> listener;
+  /** The route's own message types besides DATA: each one's data, decoded, goes to its consumer. */
+  private final Map<String, Consumer<String>> onMessage;
   private final SubscriptionSettings settings;
   private final Backoff backoff;
   private final ScheduledThreadPoolExecutor executor;
@@ -93,12 +97,14 @@ public final class ReconnectingSubscription<T> implements Subscription {
       ApiRequest route,
       String path,
       Class<T> type,
-      SubscriptionListener<T> listener) {
+      SubscriptionListener<T> listener,
+      Map<String, Consumer<String>> onMessage) {
     this.transport = transport;
     this.route = route;
     this.path = path;
     this.type = type;
     this.listener = listener;
+    this.onMessage = onMessage;
     this.settings = SubscriptionSettings.current();
     this.backoff = new Backoff(settings);
     this.executor =
@@ -127,11 +133,26 @@ public final class ReconnectingSubscription<T> implements Subscription {
       String path,
       Class<T> type,
       SubscriptionListener<T> listener) {
+    return subscribe(transport, route, path, type, listener, Collections.emptyMap());
+  }
+
+  /**
+   * As above, for a route that also sends messages of its own.
+   *
+   * @param onMessage by message type, what gets each message's decoded data (JSON)
+   */
+  public static <T> Subscription subscribe(
+      Transport transport,
+      ApiRequest route,
+      String path,
+      Class<T> type,
+      SubscriptionListener<T> listener,
+      Map<String, Consumer<String>> onMessage) {
     if (listener == null) {
       throw new NullPointerException("listener");
     }
     ReconnectingSubscription<T> subscription =
-        new ReconnectingSubscription<>(transport, route, path, type, listener);
+        new ReconnectingSubscription<>(transport, route, path, type, listener, onMessage);
     subscription.start();
     return subscription;
   }
@@ -518,15 +539,19 @@ public final class ReconnectingSubscription<T> implements Subscription {
       }
       return;
     }
-    if (!"DATA".equals(messageType)) {
+    Consumer<String> own = onMessage.get(messageType);
+    if (own == null && !"DATA".equals(messageType)) {
       // A message type this library doesn't know yet: skipped.
       return;
     }
     T update;
     try {
-      update =
-          Json.GSON.fromJson(
-              new String(Base64.getDecoder().decode(data), StandardCharsets.UTF_8), type);
+      String json = new String(Base64.getDecoder().decode(data), StandardCharsets.UTF_8);
+      if (own != null) {
+        callSafely(() -> own.accept(json));
+        return;
+      }
+      update = Json.GSON.fromJson(json, type);
     } catch (IllegalArgumentException | JsonParseException e) {
       return;
     }

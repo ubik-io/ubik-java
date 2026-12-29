@@ -29,10 +29,13 @@ import com.google.gson.JsonParser;
 import io.ubik.contact.Action;
 import io.ubik.contact.ChangeNotice;
 import io.ubik.contact.ChangeNoticeResourceType;
+import io.ubik.contact.ContactListener;
+import io.ubik.contact.ListSeq;
 import io.ubik.internal.SubscriptionSettings;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Base64;
+import java.util.List;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
@@ -181,6 +184,7 @@ class ContactSubscriptionTest {
       assertEquals(Action.fromValue(wire.get("action").getAsString()), notice.getAction());
       assertEquals(wire.get("org_id").getAsString(), notice.getOrgId());
       assertEquals(wire.get("id").getAsString(), notice.getId());
+      assertEquals(wire.get("seq").getAsLong(), notice.getSeq());
     }
   }
 
@@ -205,6 +209,76 @@ class ContactSubscriptionTest {
     UBIKException error = assertThrows(UBIKException.class, this::subscribe);
     assertSame(PermissionDeniedException.class, error.getClass());
     assertEquals(1, server.openings(PATH).size());
+  }
+
+  /** What a ContactListener gets, in the order it comes. */
+  private static final class Calls implements ContactListener {
+    final BlockingQueue<String> calls = new LinkedBlockingQueue<>();
+
+    @Override
+    public void onUpdate(ChangeNotice notice) {
+      calls.add("update " + notice.getSeq());
+    }
+
+    @Override
+    public void onReconnect() {
+      calls.add("reconnect");
+    }
+
+    @Override
+    public void onSeq(List<ListSeq> seqList) {
+      ListSeq list = seqList.get(0);
+      calls.add(seqList.size() + " " + list.getResourceType() + " " + list.getOrgId() + " " + list.getSeq());
+      throw new IllegalStateException("the app's bug");
+    }
+
+    String next() throws InterruptedException {
+      return calls.poll(WAIT, TimeUnit.MILLISECONDS);
+    }
+  }
+
+  private static String seq(long seq) {
+    return WsServer.message(
+        "SEQ",
+        "{\"seq_list\":[{\"resource_type\":\"CONTACT\",\"org_id\":\"o\",\"seq\":" + seq + "}]}");
+  }
+
+  @Test
+  void theListsNumberComesAtEachOpeningAndNeverEndsTheSubscription() throws Exception {
+    Calls listener = new Calls();
+    try (Subscription subscription = client.contacts().subscribe(listener)) {
+      WsServer.Peer first = server.nextPeer(PATH, WAIT);
+      first.sendData("{\"resource_type\":\"CONTACT\",\"action\":\"ADD\",\"org_id\":\"o\",\"id\":\"c\",\"seq\":4}");
+      first.send(seq(0));
+      first.send(WsServer.message("SEQ", "null"));
+      first.send(WsServer.message("SEQ", "{}"));
+      first.send(WsServer.message("SEQ", "[1"));
+      first.send(seq(Long.MAX_VALUE));
+      assertEquals("update 4", listener.next(), "a notice can come before the number");
+      assertEquals("1 CONTACT o 0", listener.next());
+      assertEquals("1 CONTACT o " + Long.MAX_VALUE, listener.next());
+      first.close();
+      WsServer.Peer second = server.nextPeer(PATH, WAIT);
+      second.send(seq(5));
+      assertEquals("reconnect", listener.next());
+      assertEquals("1 CONTACT o 5", listener.next());
+      assertNull(listener.calls.poll());
+    }
+  }
+
+  @Test
+  void aListenerWithoutOnSeqStillGetsTheNotices() throws Exception {
+    BlockingQueue<Long> seqs = new LinkedBlockingQueue<>();
+    try (Subscription subscription = subscribe();
+        Subscription lambda = client.contacts().subscribe(notice -> seqs.add(notice.getSeq()))) {
+      for (int i = 0; i < 2; i++) {
+        WsServer.Peer peer = server.nextPeer(PATH, WAIT);
+        peer.send(seq(7));
+        peer.sendData("{\"resource_type\":\"CONTACT\",\"action\":\"ADD\",\"org_id\":\"o\",\"id\":\"c\",\"seq\":8}");
+      }
+      assertEquals("c", recorder.nextId());
+      assertEquals(8L, seqs.poll(WAIT, TimeUnit.MILLISECONDS));
+    }
   }
 
   @Test

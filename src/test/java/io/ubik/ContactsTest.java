@@ -17,6 +17,7 @@
 package io.ubik;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -26,6 +27,7 @@ import com.google.gson.JsonParser;
 import io.ubik.cdr.Operator;
 import io.ubik.contact.AddContactRequest;
 import io.ubik.contact.Contact;
+import io.ubik.contact.ContactPage;
 import io.ubik.contact.ContactSortField;
 import io.ubik.contact.ListContactRequest;
 import io.ubik.contact.ListContactResponse;
@@ -149,7 +151,7 @@ class ContactsTest {
     String example = example("POST", LIST, "200");
     server.route(LIST, 200, "text/plain", example);
 
-    Page<Contact> page = client.contacts().list();
+    ContactPage page = client.contacts().list();
 
     StubServer.Request request = server.requests(LIST).get(0);
     FILE.assertValidRequest("POST", request.path, null, request.contentType, request.body);
@@ -162,7 +164,29 @@ class ContactsTest {
     assertEquals(READ, lastTokenScope());
     JsonObject wire = JsonParser.parseString(example).getAsJsonObject();
     assertEquals(wire.get("total").getAsLong(), page.getTotal());
+    assertEquals(wire.get("seq").getAsLong(), page.getSeq());
     CdrsTest.assertContains(wire.getAsJsonArray("data"), Json.GSON.toJsonTree(page.getData()), "$.data");
+  }
+
+  @Test
+  void eachPageHasItsOwnSeqAndTheLargestOneIsExact() {
+    String one = "{\"id\":\"c\",\"phone_number_list\":[]}";
+    ListContactRequest request = ListContactRequest.newBuilder().setNbPerPage(1).build();
+    server.route(LIST, 200, "text/plain", "{\"data\":[" + one + "],\"total\":2,\"seq\":0}");
+    server.route(LIST, 200, "text/plain", "{\"data\":[" + one + "],\"total\":2,\"seq\":9223372036854775807}");
+    ContactPage first = client.contacts().list(request);
+    ContactPage second = first.getNextPage();
+
+    assertEquals(0, first.getSeq());
+    assertEquals(Long.MAX_VALUE, second.getSeq());
+    assertTrue(first.hasNextPage());
+    assertNull(second.getNextPage());
+    int items = 0;
+    for (Contact contact : first.iterateAll()) {
+      assertEquals("c", contact.getId());
+      items++;
+    }
+    assertEquals(2, items);
   }
 
   @Test
