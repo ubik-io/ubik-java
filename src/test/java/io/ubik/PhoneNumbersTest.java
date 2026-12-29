@@ -333,6 +333,8 @@ class PhoneNumbersTest {
                         Holiday.fixed("Boxing day", 1766725200000L, 1766811600000L, IncomingCalls.hangup())))
                 .setTimezone("America/Montreal")
                 .setLanguage("fr")
+                .setOwnerEmails("julie@example.com", "marc@example.com")
+                .setOwnerAuthGroupIds("group-1", "group-2")
                 .setEmergencyAddress(address())
                 .setFaxNotificationEmails(FaxNotificationEmail.of("fax@example.com", "en"))
                 .build());
@@ -356,7 +358,7 @@ class PhoneNumbersTest {
                 + "\"incoming_calls\":{\"destination_type\":\"VOICEMAIL\",\"destination\":\"ext-1\"}},"
                 + "{\"description\":\"Boxing day\",\"type\":\"FIXED\",\"fixed_holiday\":{\"start_timestamp_milli\":1766725200000,\"end_timestamp_milli\":1766811600000},"
                 + "\"incoming_calls\":{\"destination_type\":\"HANGUP\",\"destination\":\"\"}}]}},"
-                + "\"general_settings\":{\"timezone\":{\"value\":\"America/Montreal\"},\"language\":{\"value\":\"fr\"}},"
+                + "\"general_settings\":{\"timezone\":{\"value\":\"America/Montreal\"},\"language\":{\"value\":\"fr\"},\"owner_email_list\":{\"value\":[\"julie@example.com\",\"marc@example.com\"]},\"owner_auth_group_id_list\":{\"value\":[\"group-1\",\"group-2\"]}},"
                 + "\"emergency_address\":{\"line1\":\"1 Example Street\",\"line2\":\"\",\"city\":\"Montreal\",\"zone_code\":\"QC\",\"postal_code\":\"H2X 1Y4\",\"country_code\":\"CA\"},"
                 + "\"fax_settings\":{\"notification\":{\"email_list\":[{\"email\":\"fax@example.com\",\"language\":\"en\"}]}}}}"),
         JsonParser.parseString(request.body));

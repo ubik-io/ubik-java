@@ -16,8 +16,12 @@
 
 package io.ubik.examples;
 
+import io.ubik.Page;
 import io.ubik.UBIK;
+import io.ubik.user.GetGroupResponse;
 import io.ubik.user.GetUserResponse;
+import io.ubik.user.GroupInList;
+import io.ubik.user.GroupMember;
 import io.ubik.user.ListUserResponse;
 
 /** The users, for the reference pages. */
@@ -52,5 +56,26 @@ public final class UserExamples {
     System.out.println(user.getFullname() + ": " + user.getScopeList());
     // [END user-get]
     return user;
+  }
+
+  public static Page<GroupInList> listGroups(UBIK client) {
+    // [START group-list]
+    // Every group, by name.
+    Page<GroupInList> groups = client.groups().list();
+    for (GroupInList group : groups.iterateAll()) {
+      System.out.println(group.getName() + ": " + group.getMemberCount() + " members");
+    }
+    // [END group-list]
+    return groups;
+  }
+
+  public static GetGroupResponse getGroup(UBIK client, String groupId) {
+    // [START group-get]
+    GetGroupResponse group = client.groups().get(groupId);
+    for (GroupMember member : group.getMemberList()) {
+      System.out.println(member.getEmail());
+    }
+    // [END group-get]
+    return group;
   }
 }

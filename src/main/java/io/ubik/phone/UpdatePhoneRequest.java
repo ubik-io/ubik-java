@@ -16,6 +16,7 @@
 package io.ubik.phone;
 
 import com.google.gson.JsonNull;
+import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import io.ubik.internal.Json;
 import io.ubik.org.Address;
@@ -158,9 +159,40 @@ public final class UpdatePhoneRequest {
       return this;
     }
 
+    /**
+     * The people who own the phone, by email: users of your organization who
+     * may change it without the right "Phones: Read / Write". At most 1024. They replace
+     * the ones it has; none removes them all.
+     */
+    public Builder setOwnerEmails(String... emails) {
+      update.add("owner_email_list", list(emails, "emails"));
+      return this;
+    }
+
+    /**
+     * The groups that own the phone, by id ({@code client.groups()}): their
+     * members may change it without the right "Phones: Read / Write". At most 100. They
+     * replace the ones it has; none removes them all.
+     */
+    public Builder setOwnerAuthGroupIds(String... groupIds) {
+      update.add("owner_auth_group_id_list", list(groupIds, "groupIds"));
+      return this;
+    }
+
     /** Builds the change. */
     public UpdatePhoneRequest build() {
       return new UpdatePhoneRequest(update.deepCopy());
+    }
+
+    private static JsonObject list(String[] values, String name) {
+      Objects.requireNonNull(values, name);
+      JsonArray list = new JsonArray();
+      for (String value : values) {
+        list.add(Objects.requireNonNull(value, name));
+      }
+      JsonObject json = new JsonObject();
+      json.add("value", list);
+      return json;
     }
   }
 }

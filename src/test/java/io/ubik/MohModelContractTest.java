@@ -51,7 +51,7 @@ class MohModelContractTest {
   void eachModelHasExactlyItsSchemaFields() {
     Map<Schema<?>, Class<?>> models = new LinkedHashMap<>();
     for (String name :
-        new String[] {"GetMohResponse", "ListMohResponse", "OrderedFile", "AudioFile", "SystemAudioFile"}) {
+        new String[] {"GetMohResponse", "ListMohResponse", "OrderedFile", "AudioFile", "SystemAudioFile", "Owner", "OwnerAuthGroup"}) {
       models.put(SCHEMAS.get(name), classOf(name));
     }
     assertModels(models);
@@ -62,6 +62,8 @@ class MohModelContractTest {
     Map<String, String> setters = new TreeMap<>();
     setters.put("description", "setDescription");
     setters.put("audio_file_list", "setAudioFiles");
+    setters.put("owner_email_list", "setOwnerEmails");
+    setters.put("owner_auth_group_id_list", "setOwnerAuthGroupIds");
     assertEquals(new TreeSet<>(SCHEMAS.get("DescriptorUpdate").getProperties().keySet()), new TreeSet<>(setters.keySet()));
 
     TreeSet<String> declared = new TreeSet<>();

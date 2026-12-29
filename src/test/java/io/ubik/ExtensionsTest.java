@@ -484,6 +484,7 @@ class ExtensionsTest {
                 .setVoicemailNameFileId("file-3")
                 .setInternalExtensionOnly(true)
                 .setOwnerEmails("julie@example.com", "marc@example.com")
+                .setOwnerAuthGroupIds("group-1", "group-2")
                 .setTimezone("America/Montreal")
                 .setAnnouncementAudioFileId("file-4")
                 .setAnnouncementOnlyIfPhoneRecords(true)
@@ -517,7 +518,7 @@ class ExtensionsTest {
                 + "\"password\":{\"value\":\"4321\"},"
                 + "\"audio_files\":{\"unavailable_file_id\":{\"value\":\"file-1\"},\"temporary_file_id\":{\"value\":\"file-2\"},\"name_file_id\":{\"value\":\"file-3\"}}},"
                 + "\"general_settings\":{\"internal_extension_only\":{\"value\":true},"
-                + "\"owner_email_list\":{\"value\":[\"julie@example.com\",\"marc@example.com\"]},"
+                + "\"owner_email_list\":{\"value\":[\"julie@example.com\",\"marc@example.com\"]},\"owner_auth_group_id_list\":{\"value\":[\"group-1\",\"group-2\"]},"
                 + "\"timezone\":{\"value\":\"America/Montreal\"}},"
                 + "\"announcement_settings\":{\"audio_file_id\":{\"value\":\"file-4\"},"
                 + "\"only_if_phone_records\":{\"value\":true},\"skip_if_announcement_played\":{\"value\":false}}}"),
@@ -820,7 +821,7 @@ class ExtensionsTest {
   void removingAMissingExtensionOrWithoutTheRightIsRefused() {
     server.route("/api/v1/extension/gone", 404, "text/plain", "");
     assertThrows(NotFoundException.class, () -> client.extensions().remove("gone"));
-    server.route(E1, 403, "text/plain", FILE.responseExample("DELETE", ONE, "403", "text/plain", null));
+    server.route(E1, 403, "text/plain", FILE.responseExample("DELETE", ONE, "403", "text/plain", "cannot_remove_extension"));
     assertThrows(PermissionDeniedException.class, () -> client.extensions().remove("ext-1"));
     assertThrows(IllegalArgumentException.class, () -> client.extensions().remove(""));
   }

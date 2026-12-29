@@ -16,6 +16,7 @@
 
 package io.ubik.ivr;
 
+import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import java.util.Objects;
 
@@ -131,6 +132,26 @@ public final class UpdateIvrRequest {
       return this;
     }
 
+    /**
+     * The people who own the virtual receptionist, by email: users of your organization who
+     * may change it without the right "Virtual receptionists: Read / Write". At most 1024. They replace
+     * the ones it has; none removes them all.
+     */
+    public Builder setOwnerEmails(String... emails) {
+      group("general_settings").add("owner_email_list", list(emails, "emails"));
+      return this;
+    }
+
+    /**
+     * The groups that own the virtual receptionist, by id ({@code client.groups()}): their
+     * members may change it without the right "Virtual receptionists: Read / Write". At most 100. They
+     * replace the ones it has; none removes them all.
+     */
+    public Builder setOwnerAuthGroupIds(String... groupIds) {
+      group("general_settings").add("owner_auth_group_id_list", list(groupIds, "groupIds"));
+      return this;
+    }
+
     /** How long to wait for a key once the greeting has played, in seconds, from 0 to 5. */
     public Builder setWaitNbSeconds(long waitNbSeconds) {
       group("after_audio_file_settings").add("wait_nb_seconds", value(waitNbSeconds));
@@ -160,6 +181,17 @@ public final class UpdateIvrRequest {
         update.add(name, new JsonObject());
       }
       return update.getAsJsonObject(name);
+    }
+
+    private static JsonObject list(String[] values, String name) {
+      Objects.requireNonNull(values, name);
+      JsonArray list = new JsonArray();
+      for (String value : values) {
+        list.add(Objects.requireNonNull(value, name));
+      }
+      JsonObject json = new JsonObject();
+      json.add("value", list);
+      return json;
     }
   }
 }

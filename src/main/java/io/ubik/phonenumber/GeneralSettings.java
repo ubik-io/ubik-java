@@ -17,14 +17,20 @@
 package io.ubik.phonenumber;
 
 import com.google.gson.annotations.SerializedName;
+import java.util.Collections;
+import java.util.List;
 
-/** The time zone and the language of a phone number. */
+/** The time zone, the language and the owners of a phone number. */
 public final class GeneralSettings {
 
   @SerializedName("timezone")
   private String timezone;
   @SerializedName("language")
   private String language;
+  @SerializedName("owner_list")
+  private List<Owner> ownerList;
+  @SerializedName("owner_auth_group_list")
+  private List<OwnerAuthGroup> ownerAuthGroupList;
 
   private GeneralSettings() {}
 
@@ -40,5 +46,19 @@ public final class GeneralSettings {
    */
   public String getLanguage() {
     return language;
+  }
+
+  /**
+   * The people who own the phone number: they may change it without the right "Phone numbers: Read / Write". Empty when none.
+   */
+  public List<Owner> getOwnerList() {
+    return ownerList == null ? Collections.emptyList() : Collections.unmodifiableList(ownerList);
+  }
+
+  /**
+   * The groups that own the phone number: their members may change it without the right "Phone numbers: Read / Write". Empty when none.
+   */
+  public List<OwnerAuthGroup> getOwnerAuthGroupList() {
+    return ownerAuthGroupList == null ? Collections.emptyList() : Collections.unmodifiableList(ownerAuthGroupList);
   }
 }

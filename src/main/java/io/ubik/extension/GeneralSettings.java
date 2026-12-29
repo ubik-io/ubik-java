@@ -27,6 +27,8 @@ public final class GeneralSettings {
   private boolean internalExtensionOnly;
   @SerializedName("owner_list")
   private List<Owner> ownerList;
+  @SerializedName("owner_auth_group_list")
+  private List<OwnerAuthGroup> ownerAuthGroupList;
   @SerializedName("timezone")
   private String timezone;
 
@@ -51,5 +53,12 @@ public final class GeneralSettings {
    */
   public String getTimezone() {
     return timezone;
+  }
+
+  /**
+   * The groups that own the extension: their members may change it without the right "Extensions: Read / Write". Empty when none.
+   */
+  public List<OwnerAuthGroup> getOwnerAuthGroupList() {
+    return ownerAuthGroupList == null ? Collections.emptyList() : Collections.unmodifiableList(ownerAuthGroupList);
   }
 }

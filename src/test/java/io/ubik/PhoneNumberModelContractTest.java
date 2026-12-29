@@ -80,6 +80,8 @@ class PhoneNumberModelContractTest {
           {"Schedule", "Schedule"},
           {"TimeInterval", "TimeInterval"},
           {"GeneralSettings", "GeneralSettings"},
+          {"Owner", "Owner"},
+          {"OwnerAuthGroup", "OwnerAuthGroup"},
           {"FaxSettings", "FaxSettings"},
           {"FaxNotificationEmail", "FaxNotificationEmail"},
           {"ValidateEmergencyAddressResponse", "ValidateEmergencyAddressResponse"},

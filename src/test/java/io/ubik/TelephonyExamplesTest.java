@@ -48,7 +48,8 @@ class TelephonyExamplesTest extends ReferenceExamplesTestBase {
           "moh-system-download", "phone-number-search", "phone-number-list", "phone-number-get",
           "phone-number-update", "phone-number-remove", "phone-number-check-emergency-address",
           "phone-search", "phone-list", "phone-get", "phone-add", "phone-update", "phone-remove",
-          "org-get", "billing-identity-list", "billing-identity-get", "user-search", "user-list", "user-get");
+          "org-get", "billing-identity-list", "billing-identity-get", "user-search", "user-list", "user-get",
+          "group-list", "group-get");
 
   @Override
   List<String> ids() {
@@ -66,6 +67,7 @@ class TelephonyExamplesTest extends ReferenceExamplesTestBase {
       {"org-get", "org().get("},
       {"billing-identity-list", "billingIdentities().list("},
       {"billing-identity-get", "billingIdentities().get("},
+      {"group-list", "groups().list("}, {"group-get", "groups().get("},
     };
     for (String[] s : services) {
       if (s[0].equals(id)) {
@@ -186,5 +188,8 @@ class TelephonyExamplesTest extends ReferenceExamplesTestBase {
     check(f, "POST", "/api/v1/auth/user/list", "/api/v1/auth/user/list", () -> UserExamples.list(client));
     check(f, "GET", "/api/v1/auth/user/{b64Email}", "/api/v1/auth/user/anVsaWVAZXhhbXBsZS5jb20=",
         () -> UserExamples.get(client));
+    check(f, "POST", "/api/v1/auth/group/list", "/api/v1/auth/group/list", () -> UserExamples.listGroups(client));
+    check(f, "GET", "/api/v1/auth/group/{group_id}", "/api/v1/auth/group/group-1",
+        () -> UserExamples.getGroup(client, "group-1"));
   }
 }

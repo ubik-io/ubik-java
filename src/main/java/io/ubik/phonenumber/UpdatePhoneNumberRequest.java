@@ -136,6 +136,28 @@ public final class UpdatePhoneNumberRequest {
     }
 
     /**
+     * The people who own the phone number, by email: users of your organization who
+     * may change it without the right "Phone numbers: Read / Write". At most 1024. They replace
+     * the ones it has; none removes them all.
+     */
+    public Builder setOwnerEmails(String... emails) {
+      generalSettings.add("owner_email_list", list(emails, "emails"));
+      update.add("general_settings", generalSettings);
+      return this;
+    }
+
+    /**
+     * The groups that own the phone number, by id ({@code client.groups()}): their
+     * members may change it without the right "Phone numbers: Read / Write". At most 100. They
+     * replace the ones it has; none removes them all.
+     */
+    public Builder setOwnerAuthGroupIds(String... groupIds) {
+      generalSettings.add("owner_auth_group_id_list", list(groupIds, "groupIds"));
+      update.add("general_settings", generalSettings);
+      return this;
+    }
+
+    /**
      * The new emergency address, in Canada. The API checks it with the
      * emergency service provider, even when unchanged, and registers a
      * changed one for 9-1-1 calls. It can be replaced, never cleared. Check it
@@ -183,6 +205,17 @@ public final class UpdatePhoneNumberRequest {
     /** Builds the change. */
     public UpdatePhoneNumberRequest build() {
       return new UpdatePhoneNumberRequest(update.deepCopy());
+    }
+
+    private static JsonObject list(String[] values, String name) {
+      Objects.requireNonNull(values, name);
+      JsonArray list = new JsonArray();
+      for (String value : values) {
+        list.add(Objects.requireNonNull(value, name));
+      }
+      JsonObject json = new JsonObject();
+      json.add("value", list);
+      return json;
     }
   }
 }

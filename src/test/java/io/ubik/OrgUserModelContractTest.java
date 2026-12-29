@@ -26,12 +26,19 @@ import io.ubik.org.Address;
 import io.ubik.org.BillingIdentity;
 import io.ubik.org.GetOrgResponse;
 import io.ubik.org.ListBillingIdentityResponse;
+import io.ubik.user.GetGroupResponse;
 import io.ubik.user.GetUserResponse;
+import io.ubik.user.GroupInList;
+import io.ubik.user.GroupMember;
+import io.ubik.user.GroupSortField;
+import io.ubik.user.ListGroupRequest;
+import io.ubik.user.ListGroupResponse;
 import io.ubik.user.ListUserRequest;
 import io.ubik.user.ListUserResponse;
 import io.ubik.user.MfaConfig;
 import io.ubik.user.MfaMethod;
 import io.ubik.user.PictureSource;
+import io.ubik.user.UserGroup;
 import io.ubik.user.UserSortField;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
@@ -60,6 +67,11 @@ class OrgUserModelContractTest {
     user.put("GetUserResponse", GetUserResponse.class);
     user.put("ListUserResponse", ListUserResponse.class);
     user.put("MFAConfig", MfaConfig.class);
+    user.put("UserGroup", UserGroup.class);
+    user.put("GetGroupResponse", GetGroupResponse.class);
+    user.put("GroupInList", GroupInList.class);
+    user.put("GroupMember", GroupMember.class);
+    user.put("ListGroupResponse", ListGroupResponse.class);
     assertModels(PublicOpenAPI.AUTH, user);
   }
 
@@ -93,6 +105,32 @@ class OrgUserModelContractTest {
     }
     assertEquals(new TreeSet<>(values(property(auth, "Operation", "field_name").getEnum())), sent);
     assertEquals(3, filterSetterCount(), "one filter setter per field");
+  }
+
+  @Test
+  void theGroupsListTakesTheFilesFieldsAndOperators() {
+    Map<String, Schema> auth = PublicOpenAPI.AUTH.model().getComponents().getSchemas();
+    assertEnum(Operator.class, values(property(auth, "GroupOperation", "operator").getEnum()));
+    // The sort also accepts "", which sorts by name: the library sends name.
+    List<String> sort = values(property(auth, "GroupSort", "field_name").getEnum());
+    assertEquals(true, sort.remove(""));
+    assertEnum(GroupSortField.class, sort);
+    String body =
+        ListGroupRequest.newBuilder()
+            .setId(Operator.EQUAL, "id-1")
+            .setName(Operator.EQUAL, "Reception")
+            .setBillingIdentityId(Operator.EQUAL, "")
+            .setCreationTimestampMilli(Operator.EQUAL, 0L)
+            .build()
+            .toJson("org", 1);
+    TreeSet<String> sent = new TreeSet<>();
+    for (com.google.gson.JsonElement operation :
+        com.google.gson.JsonParser.parseString(body).getAsJsonObject()
+            .getAsJsonObject("list_query").getAsJsonObject("filter")
+            .getAsJsonArray("operation_list")) {
+      sent.add(operation.getAsJsonObject().get("field_name").getAsString());
+    }
+    assertEquals(new TreeSet<>(values(property(auth, "GroupOperation", "field_name").getEnum())), sent);
   }
 
   private static void assertModels(PublicOpenAPI file, Map<String, Class<?>> models) {

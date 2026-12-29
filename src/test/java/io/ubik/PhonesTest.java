@@ -314,10 +314,37 @@ class PhonesTest {
 
   @Test
   void anAddWithoutTheRightIsDenied() {
-    String forbidden = FILE.responseExample("POST", ADD, "403", "text/plain", null);
+    String forbidden = FILE.responseExample("POST", ADD, "403", "text/plain", "no_access");
     server.route(ADD, 403, "text/plain", forbidden);
     assertThrows(
         PermissionDeniedException.class, () -> client.phones().add(AddPhoneRequest.newBuilder("Desk").build()));
+  }
+
+  @Test
+  void aPhoneAddedForAGroupSendsTheGroup() {
+    server.route(ADD, 201, "text/plain", FILE.responseExample("POST", ADD, "201", "application/json", null));
+    client.phones().add(AddPhoneRequest.newBuilder("Desk").setAuthGroupId("group-1").build());
+    StubServer.Request request = server.requests(ADD).get(0);
+    FILE.assertValidRequest("POST", request.path, null, request.contentType, request.body);
+    assertEquals(
+        JsonParser.parseString(
+            "{\"org_id\":\"" + TestKeys.ORG_ID + "\",\"description\":\"Desk\",\"auth_group_id\":\"group-1\"}"),
+        JsonParser.parseString(request.body));
+    assertThrows(NullPointerException.class, () -> AddPhoneRequest.newBuilder("Desk").setAuthGroupId(null));
+  }
+
+  @Test
+  void ownersSetToNoneAreSentAsEmptyListsAndNullIsRefused() {
+    server.route(P1, 200, "text/plain", example("PATCH", ONE, "200"));
+    client.phones().update("ph-1", UpdatePhoneRequest.newBuilder().setOwnerEmails().setOwnerAuthGroupIds().build());
+    StubServer.Request request = server.requests(P1).get(0);
+    FILE.assertValidRequest("PATCH", request.path, null, request.contentType, request.body);
+    assertEquals(
+        JsonParser.parseString("{\"owner_email_list\":{\"value\":[]},\"owner_auth_group_id_list\":{\"value\":[]}}"),
+        updateOf(request));
+    UpdatePhoneRequest.Builder builder = UpdatePhoneRequest.newBuilder();
+    assertThrows(NullPointerException.class, () -> builder.setOwnerEmails((String[]) null));
+    assertThrows(NullPointerException.class, () -> builder.setOwnerAuthGroupIds("group-1", null));
   }
 
   // update
@@ -339,6 +366,8 @@ class PhonesTest {
                 .setAddress(address())
                 .setCallRecordingSettings(CallRecordingSettings.of(true, false))
                 .setAnnouncementSettings(AnnouncementSettings.of("file-1", true))
+                .setOwnerEmails("julie@example.com", "marc@example.com")
+                .setOwnerAuthGroupIds("group-1", "group-2")
                 .build());
 
     StubServer.Request request = server.requests(P1).get(0);
@@ -354,7 +383,8 @@ class PhonesTest {
                 + "\"external_caller_id\":{\"value\":{\"anonymous\":true,\"name\":\"\",\"number\":\"\"}},"
                 + "\"address\":{\"value\":{\"line1\":\"1 Example Street\",\"line2\":\"\",\"city\":\"Montreal\",\"zone_code\":\"QC\",\"postal_code\":\"H2X 1Y4\",\"country_code\":\"CA\"}},"
                 + "\"call_recording_settings\":{\"value\":{\"incoming_calls_enabled\":true,\"outgoing_calls_enabled\":false}},"
-                + "\"announcement_settings\":{\"value\":{\"audio_file_id\":\"file-1\",\"skip_if_announcement_played\":true}}}"),
+                + "\"announcement_settings\":{\"value\":{\"audio_file_id\":\"file-1\",\"skip_if_announcement_played\":true}},"
+                + "\"owner_email_list\":{\"value\":[\"julie@example.com\",\"marc@example.com\"]},\"owner_auth_group_id_list\":{\"value\":[\"group-1\",\"group-2\"]}}"),
         updateOf(request));
     CdrsTest.assertContains(JsonParser.parseString(example), Json.GSON.toJsonTree(updated), "$");
   }
@@ -512,7 +542,7 @@ class PhonesTest {
     assertThrows(
         NotFoundException.class,
         () -> client.phones().update("gone", UpdatePhoneRequest.newBuilder().setDescription("Desk").build()));
-    String forbidden = FILE.responseExample("PATCH", ONE, "403", "text/plain", null);
+    String forbidden = FILE.responseExample("PATCH", ONE, "403", "text/plain", "no_access");
     server.route(P1, 403, "text/plain", forbidden);
     assertThrows(
         PermissionDeniedException.class,
@@ -539,7 +569,7 @@ class PhonesTest {
   void removingAMissingPhoneOrWithoutTheRightIsRefused() {
     server.route("/api/v1/phone/profile/gone", 404, "text/plain", "");
     assertThrows(NotFoundException.class, () -> client.phones().remove("gone"));
-    String forbidden = FILE.responseExample("DELETE", ONE, "403", "text/plain", null);
+    String forbidden = FILE.responseExample("DELETE", ONE, "403", "text/plain", "no_access");
     server.route(P1, 403, "text/plain", forbidden);
     assertThrows(PermissionDeniedException.class, () -> client.phones().remove("ph-1"));
   }

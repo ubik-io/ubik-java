@@ -40,6 +40,10 @@ public final class GetUserResponse {
   private long lastActivityTimestampMilli;
   @SerializedName("mfa_config_list")
   private List<MfaConfig> mfaConfigList;
+  @SerializedName("group_list")
+  private List<UserGroup> groupList;
+  @SerializedName("owner_auth_group_id_list")
+  private List<String> ownerAuthGroupIdList;
 
   private GetUserResponse() {}
 
@@ -111,5 +115,19 @@ public final class GetUserResponse {
    */
   public List<MfaConfig> getMfaConfigList() {
     return mfaConfigList == null ? Collections.emptyList() : Collections.unmodifiableList(mfaConfigList);
+  }
+
+  /**
+   * The groups of this organization the user is a member of, by name. Empty when none.
+   */
+  public List<UserGroup> getGroupList() {
+    return groupList == null ? Collections.emptyList() : Collections.unmodifiableList(groupList);
+  }
+
+  /**
+   * The ids of the groups of this organization that own the user's login account. Empty when none.
+   */
+  public List<String> getOwnerAuthGroupIdList() {
+    return ownerAuthGroupIdList == null ? Collections.emptyList() : Collections.unmodifiableList(ownerAuthGroupIdList);
   }
 }

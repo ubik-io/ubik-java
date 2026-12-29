@@ -31,11 +31,13 @@ public final class AddIvrRequest {
   private final String description;
   private final String audioFileId;
   private final Language language;
+  private final String authGroupId;
 
   private AddIvrRequest(Builder builder) {
     this.description = builder.description;
     this.audioFileId = builder.audioFileId;
     this.language = builder.language;
+    this.authGroupId = builder.authGroupId;
   }
 
   /**
@@ -62,6 +64,9 @@ public final class AddIvrRequest {
     json.addProperty("description", description);
     json.addProperty("audio_file_id", audioFileId);
     json.addProperty("language", language.getValue());
+    if (authGroupId != null) {
+      json.addProperty("auth_group_id", authGroupId);
+    }
     return json.toString();
   }
 
@@ -70,11 +75,18 @@ public final class AddIvrRequest {
     private final String description;
     private final String audioFileId;
     private final Language language;
+    private String authGroupId;
 
     private Builder(String description, String audioFileId, Language language) {
       this.description = description;
       this.audioFileId = audioFileId;
       this.language = language;
+    }
+
+    /** The group that will own the virtual receptionist, by id ({@code client.groups()}). Not set, no group owns it. */
+    public Builder setAuthGroupId(String authGroupId) {
+      this.authGroupId = Objects.requireNonNull(authGroupId, "authGroupId");
+      return this;
     }
 
     /** Builds the request. */

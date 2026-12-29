@@ -36,6 +36,7 @@ import io.ubik.payment.Payments;
 import io.ubik.phone.Phones;
 import io.ubik.phonenumber.PhoneNumbers;
 import io.ubik.storage.FileStorage;
+import io.ubik.user.Groups;
 import io.ubik.user.Users;
 import java.net.http.HttpClient;
 import java.time.Clock;
@@ -56,6 +57,7 @@ public final class UBIK {
   private final Org org;
   private final BillingIdentities billingIdentities;
   private final Users users;
+  private final Groups groups;
   private final PhoneNumbers phoneNumbers;
   private final Phones phones;
   private final Extensions extensions;
@@ -100,6 +102,7 @@ public final class UBIK {
     this.org = new Org(transport);
     this.billingIdentities = new BillingIdentities(transport);
     this.users = new Users(transport);
+    this.groups = new Groups(transport);
     this.phoneNumbers = new PhoneNumbers(transport);
     this.phones = new Phones(transport);
     this.extensions = new Extensions(transport);
@@ -139,6 +142,11 @@ public final class UBIK {
   /** The users of your organization. */
   public Users users() {
     return users;
+  }
+
+  /** The groups of users of your organization, which can own users, phones, extensions and so on. */
+  public Groups groups() {
+    return groups;
   }
 
   /** The phone numbers of your organization. */

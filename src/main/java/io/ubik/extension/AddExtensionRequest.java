@@ -34,12 +34,14 @@ public final class AddExtensionRequest {
   private final String voicemailPassword;
   private final String timezone;
   private final Long number;
+  private final String authGroupId;
 
   private AddExtensionRequest(Builder builder) {
     this.description = builder.description;
     this.voicemailPassword = builder.voicemailPassword;
     this.timezone = builder.timezone;
     this.number = builder.number;
+    this.authGroupId = builder.authGroupId;
   }
 
   /**
@@ -68,6 +70,9 @@ public final class AddExtensionRequest {
     json.addProperty("description", description);
     json.addProperty("voicemail_password", voicemailPassword);
     json.addProperty("timezone", timezone);
+    if (authGroupId != null) {
+      json.addProperty("auth_group_id", authGroupId);
+    }
     return json.toString();
   }
 
@@ -77,6 +82,7 @@ public final class AddExtensionRequest {
     private final String voicemailPassword;
     private final String timezone;
     private Long number;
+    private String authGroupId;
 
     private Builder(String description, String voicemailPassword, String timezone) {
       this.description = description;
@@ -90,6 +96,12 @@ public final class AddExtensionRequest {
      */
     public Builder setNumber(long number) {
       this.number = number;
+      return this;
+    }
+
+    /** The group that will own the extension, by id ({@code client.groups()}). Not set, no group owns it. */
+    public Builder setAuthGroupId(String authGroupId) {
+      this.authGroupId = Objects.requireNonNull(authGroupId, "authGroupId");
       return this;
     }
 

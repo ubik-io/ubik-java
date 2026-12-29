@@ -463,6 +463,8 @@ class IvrTest {
                         .setPound(IvrTransferConfig.extension("ext-pound"))
                         .build())
                 .setAllowExtensionDialing(false)
+                .setOwnerEmails("julie@example.com", "marc@example.com")
+                .setOwnerAuthGroupIds("group-1", "group-2")
                 .setWaitNbSeconds(5)
                 .setPlayAudioNbTimes(2)
                 .setOnAudioComplete(IvrTransferConfig.hangup())
@@ -488,7 +490,7 @@ class IvrTest {
                 + "\"nine\":{\"type\":\"EXTENSION\",\"destination\":\"ext-9\"},"
                 + "\"star\":{\"type\":\"EXTENSION\",\"destination\":\"ext-star\"},"
                 + "\"pound\":{\"type\":\"EXTENSION\",\"destination\":\"ext-pound\"}},"
-                + "\"general_settings\":{\"allow_extension_dialing\":{\"value\":false}},"
+                + "\"general_settings\":{\"allow_extension_dialing\":{\"value\":false},\"owner_email_list\":{\"value\":[\"julie@example.com\",\"marc@example.com\"]},\"owner_auth_group_id_list\":{\"value\":[\"group-1\",\"group-2\"]}},"
                 + "\"after_audio_file_settings\":{\"wait_nb_seconds\":{\"value\":5},"
                 + "\"play_audio_nb_times\":{\"value\":2},"
                 + "\"on_audio_complete\":{\"type\":\"HANGUP\",\"destination\":\"\"}}}"),

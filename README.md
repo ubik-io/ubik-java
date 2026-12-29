@@ -208,9 +208,34 @@ Page<GetUserResponse> active = client.users().list(request);
 // One user, by email: its case doesn't matter.
 GetUserResponse julie = client.users().get("julie@example.com");
 List<String> rights = julie.getScopeList();
+List<UserGroup> groups = julie.getGroupList(); // the groups they are in
 ```
 
 Every API key can read the organization and its users: no right to give. In a list filter, give emails in lowercase: the API compares them exactly. Several values in one filter are alternatives, so `NOT_EQUAL` with several values matches every user.
+
+### Groups
+
+A group is a set of users that can own users, phones, extensions and so on: its members may change what it owns.
+
+```java
+import io.ubik.user.*;
+
+for (GroupInList group : client.groups().list().iterateAll()) { // by name
+  long members = group.getMemberCount();
+}
+
+GetGroupResponse group = client.groups().get(groupId);
+List<GroupMember> members = group.getMemberList(); // email, name and picture
+
+// Give a phone to a group when you add it, or later. The owners sent replace the ones it has.
+client.phones().add(AddPhoneRequest.newBuilder("Front desk").setAuthGroupId(group.getId()).build());
+client.phones().update(phoneId, UpdatePhoneRequest.newBuilder()
+    .setOwnerEmails("julie@example.com")
+    .setOwnerAuthGroupIds(group.getId())
+    .build());
+```
+
+Extensions, virtual receptionists, music on hold and phone numbers have owners too, with the same setters (a phone number has no owner when added). Every API key can read the groups. Only an administrator adds, changes or removes one, in UBIK.
 
 ### Phone numbers
 
