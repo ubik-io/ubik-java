@@ -428,6 +428,22 @@ class ExtensionsTest {
   }
 
   @Test
+  void anExtensionAddedForAGroupSendsTheGroup() {
+    server.route(ADD, 201, "text/plain", FILE.responseExample("POST", ADD, "201", "application/json", null));
+    client.extensions().add(AddExtensionRequest.newBuilder("Sales", "4321", "America/Montreal").setAuthGroupId("group-1").build());
+    StubServer.Request request = server.requests(ADD).get(0);
+    FILE.assertValidRequest("POST", request.path, null, request.contentType, request.body);
+    assertEquals(
+        JsonParser.parseString(
+            "{\"org_id\":\"" + TestKeys.ORG_ID + "\",\"description\":\"Sales\","
+                + "\"voicemail_password\":\"4321\",\"timezone\":\"America/Montreal\",\"auth_group_id\":\"group-1\"}"),
+        JsonParser.parseString(request.body));
+    assertThrows(
+        NullPointerException.class,
+        () -> AddExtensionRequest.newBuilder("Sales", "4321", "America/Montreal").setAuthGroupId(null));
+  }
+
+  @Test
   void aRefusedAddKeepsItsStatusAndNullIsRefused() {
     server.route(ADD, 400, "text/plain", "field voicemail_password must be a number");
     UBIKException e =

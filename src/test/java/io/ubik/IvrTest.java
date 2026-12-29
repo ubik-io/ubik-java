@@ -415,6 +415,22 @@ class IvrTest {
   }
 
   @Test
+  void aReceptionistAddedForAGroupSendsTheGroup() {
+    server.route(ADD, 201, "text/plain", FILE.responseExample("POST", ADD, "201", "application/json", null));
+    client.ivr().add(AddIvrRequest.newBuilder("Main menu", "file-1", Language.EN).setAuthGroupId("group-1").build());
+    StubServer.Request request = server.requests(ADD).get(0);
+    FILE.assertValidRequest("POST", request.path, null, request.contentType, request.body);
+    assertEquals(
+        JsonParser.parseString(
+            "{\"org_id\":\"" + TestKeys.ORG_ID + "\",\"description\":\"Main menu\","
+                + "\"audio_file_id\":\"file-1\",\"language\":\"en\",\"auth_group_id\":\"group-1\"}"),
+        JsonParser.parseString(request.body));
+    assertThrows(
+        NullPointerException.class,
+        () -> AddIvrRequest.newBuilder("Main menu", "file-1", Language.EN).setAuthGroupId(null));
+  }
+
+  @Test
   void aRefusedAddKeepsItsStatus() {
     server.route(ADD, 400, "text/plain", "audio file 'file-1' does not exist");
     UBIKException e =

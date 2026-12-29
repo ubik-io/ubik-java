@@ -111,7 +111,7 @@ public final class UpdateMohRequest {
     /**
      * The people who own the music on hold, by email: users of your organization who
      * may change it without the right "Music on hold: Read / Write". At most 1024. They replace
-     * the ones it has; none removes them all.
+     * the ones it has; none removes them all. The API refuses them for the default music on hold.
      */
     public Builder setOwnerEmails(String... emails) {
       update.add("owner_email_list", list(emails, "emails"));
@@ -121,7 +121,8 @@ public final class UpdateMohRequest {
     /**
      * The groups that own the music on hold, by id ({@code client.groups()}): their
      * members may change it without the right "Music on hold: Read / Write". At most 100. They
-     * replace the ones it has; none removes them all.
+     * replace the ones it has; none removes them all. The API refuses them for the default music on
+     * hold.
      */
     public Builder setOwnerAuthGroupIds(String... groupIds) {
       update.add("owner_auth_group_id_list", list(groupIds, "groupIds"));
