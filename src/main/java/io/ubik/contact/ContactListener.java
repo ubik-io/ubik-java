@@ -44,7 +44,7 @@ public interface ContactListener extends SubscriptionListener<ChangeNotice> {
    * must not replace a newer one.
    *
    * <p>When the number can't be read, onSeq isn't called: read the list if it hasn't come a few
-   * seconds after subscribe() or {@link #onReconnect}. (When a websocket is renewed, it can come
+   * seconds after subscribe() or {@link #onReconnect}, that read too one at a time with the others. (When a websocket is renewed, it can come
    * before onReconnect.) Does nothing by default.
    */
   default void onSeq(List<ListSeq> seqList) {}
