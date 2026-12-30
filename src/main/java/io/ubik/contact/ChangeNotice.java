@@ -30,6 +30,8 @@ public final class ChangeNotice {
   private String orgId;
   @SerializedName("id")
   private String id;
+  @SerializedName("seq")
+  private long seq;
 
   private ChangeNotice() {}
 
@@ -73,5 +75,12 @@ public final class ChangeNotice {
    */
   public String getId() {
     return id;
+  }
+
+  /**
+   * The list's change number after this change: one more than the change before it.
+   */
+  public long getSeq() {
+    return seq;
   }
 }

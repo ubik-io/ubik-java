@@ -442,6 +442,8 @@ subscription.close();
 
 Every API key can read and follow the organization's contacts. Adding, updating and removing need the right "Organization contacts: Read / Write". The server renews the websocket every 10 minutes: the next one opens before the old one closes, so the same notice can come twice; `onReconnect` is called only when notices may have been lost. A person's own contacts and contact views need a person signed in to a UBIK app, which this library can't do yet.
 
+An app that keeps a copy of the contacts can read them only when they changed. The list has a change number, one more each time a contact is added, changed or removed. Every page gives it (`ContactPage.getSeq()`), each notice gives the one after its change (`ChangeNotice.getSeq()`), and `subscribe` with a `ContactListener` gives it at each opening of the websocket (`onSeq`). The number you hold means nothing changed; another one means: read the list again, and keep the number only if every page gave the same one. Take a notice's number only when it is yours plus one and you have read the contact again. The listener is called one call at a time; if you hand its reads to other threads, still do them one at a time, in order, so a late answer never replaces a newer one. When the number can't be read, `onSeq` isn't called: read the list, in the same order as the other reads, if it hasn't come a few seconds after `subscribe` or `onReconnect` (when the websocket is renewed, it can come before `onReconnect`).
+
 ### Call conversations
 
 A call's conversation holds its steps, its voicemail and recordings as they happen, and the messages people write about it. Its id is a call's `getCallConversationId()`, empty when the call has none.
