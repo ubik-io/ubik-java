@@ -55,6 +55,7 @@ class CallConversationModelContractTest {
     models.put(property("User", "auth_user"), classOf("AuthUser"));
     models.put(property("ResourceRef", "extension"), classOf("ExtensionView"));
     models.put(property("ResourceRef", "phone"), classOf("PhoneView"));
+    models.put(property("ResourceRef", "ivr"), classOf("IvrView"));
     for (Map.Entry<Schema<?>, Class<?>> model : models.entrySet()) {
       Map<String, Schema> properties = model.getKey().getProperties();
       String where = model.getValue().getSimpleName();
