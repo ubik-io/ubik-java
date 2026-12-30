@@ -191,7 +191,7 @@ Every API key can read the billing identities; the invoices need the right "Bill
 
 ### Login accounts
 
-What people sign in to UBIK with. The people your phones and extensions belong to are the [users](#users).
+What people sign in to UBIK with. The people your phones belong to are the [users](#users).
 
 ```java
 import io.ubik.cdr.Operator;
@@ -690,12 +690,12 @@ A value the API adds later, for example a new disposition or event type, reads a
 
 ## Upgrading to 0.6.0
 
-`client.users()` was the login accounts people sign in to UBIK with: it is now `client.loginAccounts()`, and its types moved with it, from `io.ubik.user` to `io.ubik.loginaccount`. `client.users()` and `io.ubik.user` are now the [users](#users): the people your phones and extensions belong to, by id.
+`client.users()` was the login accounts people sign in to UBIK with: it is now `client.loginAccounts()`, and its types moved with it, from `io.ubik.user` to `io.ubik.loginaccount`. `client.users()` and `io.ubik.user` are now the [users](#users): the people your phones belong to, by id.
 
-The compiler reports old code that reads what only a login account has (`getEmail()`, `getScopeList()`), or that filters or sorts on it. It can't report these, so search your code for `users()`:
+The compiler reports old code that reads what only a login account has (`getEmail()`, `getScopeList()`), or that filters or sorts on it. It can't report every case, so search your code for `users()`:
 
-- `users().get(email)`: an email isn't a user's id, so it throws a `NotFoundException`.
-- `users().search(q)` and `users().list()`, when only the total, `getFullname()` or `getLanguage()` is read: they give the people of the organization, not its login accounts.
+- `users().get(email)`: an email isn't a user's id, so it throws a `NotFoundException`, even when the login account exists. Code that removes someone on that exception would remove them by mistake.
+- `users().search(q)` and `users().list()`: they give the people of the organization, not its login accounts. Code that counts the rows, copies them whole, or reads only `getFullname()` or `getLanguage()` still compiles.
 
 ## Build
 

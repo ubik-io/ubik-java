@@ -141,7 +141,7 @@ public final class UBIK {
 
   /**
    * The login accounts of your organization: what people sign in to UBIK with.
-   * The people its phones and extensions belong to are {@link #users()}.
+   * The people its phones belong to are {@link #users()}.
    */
   public LoginAccounts loginAccounts() {
     return loginAccounts;
@@ -158,7 +158,7 @@ public final class UBIK {
   }
 
   /**
-   * The users of your organization: the people its phones and extensions belong
+   * The users of your organization: the people its phones belong
    * to. The login accounts people sign in to UBIK with are {@link #loginAccounts()}.
    */
   public Users users() {

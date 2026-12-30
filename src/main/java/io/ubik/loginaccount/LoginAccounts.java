@@ -30,7 +30,7 @@ import java.util.Objects;
  * The login accounts of your organization: what people sign in to UBIK with.
  * Get it with {@code client.loginAccounts()}.
  *
- * <p>They aren't the people your phones and extensions belong to, which are
+ * <p>They aren't the people your phones belong to, which are
  * {@code client.users()}.
  *
  * <p>Reading them needs no right: every API key can.

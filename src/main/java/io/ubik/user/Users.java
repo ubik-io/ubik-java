@@ -24,7 +24,7 @@ import io.ubik.internal.Transport;
 import java.util.Objects;
 
 /**
- * The users of your organization: the people its phones and extensions belong
+ * The users of your organization: the people its phones belong
  * to. Get it with {@code client.users()}.
  *
  * <p>They aren't the login accounts people sign in to UBIK with, which are
