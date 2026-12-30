@@ -17,7 +17,7 @@ package io.ubik.ivr;
 
 import com.google.gson.annotations.SerializedName;
 
-/** A person who owns a virtual receptionist: a user of your organization. */
+/** A person who owns a virtual receptionist: a login account of your organization. */
 public final class Owner {
 
   @SerializedName("email")

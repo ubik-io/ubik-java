@@ -13,19 +13,19 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package io.ubik.user;
+package io.ubik.loginaccount;
 
 /**
- * Where a user's picture comes from. New values can appear: they read as UNRECOGNIZED.
+ * Where a login account's picture comes from. New values can appear: they read as UNRECOGNIZED.
  */
 public enum PictureSource {
   /** No picture: the API's "". */
   UNSPECIFIED(""),
   /** UPLOAD: uploaded in UBIK. */
   UPLOAD("UPLOAD"),
-  /** OAUTH2_GOOGLE: the Google account the user signs in with. */
+  /** OAUTH2_GOOGLE: the Google account the person signs in with. */
   OAUTH2_GOOGLE("OAUTH2_GOOGLE"),
-  /** OAUTH2_MICROSOFT: the Microsoft account the user signs in with. */
+  /** OAUTH2_MICROSOFT: the Microsoft account the person signs in with. */
   OAUTH2_MICROSOFT("OAUTH2_MICROSOFT"),
   /** A value this library doesn't know yet. */
   UNRECOGNIZED(null);

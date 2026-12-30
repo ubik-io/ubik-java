@@ -16,11 +16,9 @@
 package io.ubik.user;
 
 import com.google.gson.annotations.SerializedName;
-import java.util.Collections;
-import java.util.List;
 
-/** A group of your organization, with its members. */
-public final class GetGroupResponse {
+/** The billing identity a user's costs go to. */
+public final class GetUserResponseBillingIdentity {
 
   @SerializedName("id")
   private String id;
@@ -28,19 +26,13 @@ public final class GetGroupResponse {
   private String orgId;
   @SerializedName("name")
   private String name;
-  @SerializedName("can_create")
-  private boolean canCreate;
-  @SerializedName("billing_identity_id")
-  private String billingIdentityId;
   @SerializedName("creation_timestamp_milli")
   private long creationTimestampMilli;
-  @SerializedName("member_list")
-  private List<GroupMember> memberList;
 
-  private GetGroupResponse() {}
+  private GetUserResponseBillingIdentity() {}
 
   /**
-   * The group's id.
+   * The billing identity's id.
    */
   public String getId() {
     return id;
@@ -54,37 +46,16 @@ public final class GetGroupResponse {
   }
 
   /**
-   * The group's name. Two groups of an organization never have the same name, whatever the capitals.
+   * The billing identity's name.
    */
   public String getName() {
     return name;
   }
 
   /**
-   * true when the group's members can create for it (a user, a phone, an extension and so on). What they create belongs to the group.
-   */
-  public boolean getCanCreate() {
-    return canCreate;
-  }
-
-  /**
-   * The id of the group's billing identity; "" when none.
-   */
-  public String getBillingIdentityId() {
-    return billingIdentityId;
-  }
-
-  /**
-   * When the group was created, in Unix milliseconds.
+   * When the billing identity was added, in milliseconds since 1970-01-01 UTC.
    */
   public long getCreationTimestampMilli() {
     return creationTimestampMilli;
-  }
-
-  /**
-   * The group's members, by email. Empty when none.
-   */
-  public List<GroupMember> getMemberList() {
-    return memberList == null ? Collections.emptyList() : Collections.unmodifiableList(memberList);
   }
 }

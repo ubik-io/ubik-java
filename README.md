@@ -1,6 +1,6 @@
 # ubik-java
 
-Java library for the UBIK API: call history and recordings, your organization and its users, phone numbers, phones, extensions, files and audio, virtual receptionists, music on hold, contacts, call conversations, fax, billing, and webhooks.
+Java library for the UBIK API: call history and recordings, your organization and its login accounts, phone numbers, phones, users, extensions, files and audio, virtual receptionists, music on hold, contacts, call conversations, fax, billing, and webhooks.
 
 Its API can still change until version 1.0.
 
@@ -189,36 +189,41 @@ for (InvoiceBillingIdentityResponse part : client.invoices().get(invoiceId).getB
 
 Every API key can read the billing identities; the invoices need the right "Billing: Read". Only an administrator adds, renames or removes a billing identity, or changes a phone number's, in UBIK.
 
-### Users
+### Login accounts
+
+What people sign in to UBIK with. The people your phones belong to are the [users](#users).
 
 ```java
-// Search, as typed in a search box: the first 100 matches, best first.
-ListUserResponse found = client.users().search("julie");
+import io.ubik.cdr.Operator;
+import io.ubik.loginaccount.*;
 
-// Every user, by email ascending, or filtered and sorted.
-for (GetUserResponse user : client.users().list().iterateAll()) {
-  String email = user.getEmail();
+// Search, as typed in a search box: the first 100 matches, best first.
+ListUserResponse found = client.loginAccounts().search("julie");
+
+// Every login account, by email ascending, or filtered and sorted.
+for (GetUserResponse account : client.loginAccounts().list().iterateAll()) {
+  String email = account.getEmail();
 }
 ListUserRequest request = ListUserRequest.newBuilder()
     .setLastActivityTimestampMilli(Operator.GREATER, sinceMilli)
     .setSort(UserSortField.LAST_ACTIVITY_TIMESTAMP_MILLI, false)
     .build();
-Page<GetUserResponse> active = client.users().list(request);
+Page<GetUserResponse> active = client.loginAccounts().list(request);
 
-// One user, by email: its case doesn't matter.
-GetUserResponse julie = client.users().get("julie@example.com");
+// One login account, by email: its case doesn't matter.
+GetUserResponse julie = client.loginAccounts().get("julie@example.com");
 List<String> rights = julie.getScopeList();
-List<UserGroup> groups = julie.getGroupList(); // the groups they are in
+List<UserGroup> groups = julie.getGroupList(); // the groups it is in
 ```
 
-Every API key can read the organization and its users: no right to give. In a list filter, give emails in lowercase: the API compares them exactly. Several values in one filter are alternatives, so `NOT_EQUAL` with several values matches every user.
+Every API key can read the organization and its login accounts: no right to give. In a list filter, give emails in lowercase: the API compares them exactly. Several values in one filter are alternatives, so `NOT_EQUAL` with several values matches every one.
 
 ### Groups
 
-A group is a set of users that can own users, phones, extensions and so on: its members may change what it owns.
+A group is a set of [login accounts](#login-accounts) that can own users, phones, extensions and so on: its members may change what it owns.
 
 ```java
-import io.ubik.user.*;
+import io.ubik.loginaccount.*;
 
 for (GroupInList group : client.groups().list().iterateAll()) { // by name
   long members = group.getMemberCount();
@@ -235,7 +240,7 @@ client.phones().update(phoneId, UpdatePhoneRequest.newBuilder()
     .build());
 ```
 
-Extensions, virtual receptionists, music on hold and phone numbers have owners too, with the same setters (a phone number has no owner when added). Every API key can read the groups. Only an administrator adds, changes or removes one, in UBIK.
+Extensions, virtual receptionists, music on hold and phone numbers have owners too, with the same setters (a phone number has no owner when added). Users have owners too, to read only. Every API key can read the groups. Only an administrator adds, changes or removes one, in UBIK.
 
 ### Phone numbers
 
@@ -307,6 +312,34 @@ client.phones().remove(phoneId); // with its SIP password; can't be undone
 ```
 
 Every API key can read the phones. Adding, updating and removing need the right "Phones: Read / Write". Giving a phone another user, or removing its user, turns call recording off unless the same update sets it. Turning recording on for a phone without a user, or whose user lacks the call recording add-on, is refused with a 409.
+
+### Users
+
+The people of your organization, whose phones these are. They aren't the [login accounts](#login-accounts) people sign in to UBIK with: a user may be linked to one, or have none.
+
+```java
+import io.ubik.cdr.Operator;
+import io.ubik.user.*;
+
+// Search, as typed in a search box: the first 100 matches.
+ListUserResponse found = client.users().search("Julie");
+
+// Every user, by name, or filtered and sorted; here the users of one billing identity.
+// An empty id finds the users without one.
+ListUserRequest ofIdentity = ListUserRequest.newBuilder()
+    .setBillingIdentityId(Operator.EQUAL, billingIdentityId)
+    .build();
+for (GetUserResponse user : client.users().list(ofIdentity).iterateAll()) {
+  String name = user.getFullname();
+}
+
+GetUserResponse user = client.users().get(userId);
+GetUserResponseAuthUser account = user.getAuthUser(); // its login account; null without one
+GetUserResponseBillingIdentity identity = user.getBillingIdentity(); // null when its costs aren't categorized
+List<OwnerAuthGroup> ownerGroups = user.getOwnerAuthGroupList(); // the groups that own it
+```
+
+Every API key can read the users. They are added, changed and removed in UBIK. In a search's answer, the language is always empty, the call recording add-on always false and its time always 0: read them with `get` or `list`.
 
 ### Extensions
 
@@ -680,6 +713,15 @@ if (event.getType() == WebhookEventType.CDR_ADD) {
 ```
 
 A value the API adds later, for example a new disposition or event type, reads as `UNRECOGNIZED`; `getDispositionValue()` gives the value as sent. An empty `""` in answered_by, hangup_by or a recording channel's side reads as `UNSPECIFIED`.
+
+## Upgrading to 0.6.0
+
+`client.users()` was the login accounts people sign in to UBIK with: it is now `client.loginAccounts()`, and its types moved with it, from `io.ubik.user` to `io.ubik.loginaccount`. `client.users()` and `io.ubik.user` are now the [users](#users): the people your phones belong to, by id.
+
+The compiler reports old code that reads what only a login account has (`getEmail()`, `getScopeList()`), or that filters or sorts on it. It can't report every case, so search your code for `users()`:
+
+- `users().get(email)`: an email isn't a user's id, so it throws a `NotFoundException`, even when the login account exists. Code that removes someone on that exception would remove them by mistake.
+- `users().search(q)` and `users().list()`: they give the people of the organization, not its login accounts. Code that counts the rows, copies them whole, or reads only `getFullname()` or `getLanguage()` still compiles.
 
 ## Build
 

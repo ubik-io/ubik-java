@@ -13,11 +13,11 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package io.ubik.user;
+package io.ubik.loginaccount;
 
 import com.google.gson.annotations.SerializedName;
 
-/** A group a user is a member of. */
+/** A group a login account is a member of. */
 public final class UserGroup {
 
   @SerializedName("id")

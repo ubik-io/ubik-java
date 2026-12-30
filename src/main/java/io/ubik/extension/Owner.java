@@ -20,7 +20,7 @@ import com.google.gson.annotations.SerializedName;
 import java.util.Collections;
 import java.util.List;
 
-/** An owner of an extension: a user of your organization. */
+/** An owner of an extension: a login account of your organization. */
 public final class Owner {
 
   @SerializedName("email")

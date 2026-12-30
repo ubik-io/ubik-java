@@ -13,12 +13,14 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package io.ubik.user;
+package io.ubik.loginaccount;
 
 import com.google.gson.annotations.SerializedName;
+import java.util.Collections;
+import java.util.List;
 
-/** A group of your organization, as the list gives it: {@link Groups#get} names its members. */
-public final class GroupInList {
+/** A group of your organization, with its members. */
+public final class GetGroupResponse {
 
   @SerializedName("id")
   private String id;
@@ -32,10 +34,10 @@ public final class GroupInList {
   private String billingIdentityId;
   @SerializedName("creation_timestamp_milli")
   private long creationTimestampMilli;
-  @SerializedName("member_count")
-  private long memberCount;
+  @SerializedName("member_list")
+  private List<GroupMember> memberList;
 
-  private GroupInList() {}
+  private GetGroupResponse() {}
 
   /**
    * The group's id.
@@ -80,9 +82,9 @@ public final class GroupInList {
   }
 
   /**
-   * How many members the group has.
+   * The group's members, by email. Empty when none.
    */
-  public long getMemberCount() {
-    return memberCount;
+  public List<GroupMember> getMemberList() {
+    return memberList == null ? Collections.emptyList() : Collections.unmodifiableList(memberList);
   }
 }

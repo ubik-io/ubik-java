@@ -47,6 +47,9 @@ public final class PublicOpenAPI {
   /** The phone file: UBIK API phones. */
   static final PublicOpenAPI PHONE = new PublicOpenAPI("/openapi/phones.yaml");
 
+  /** The user file: UBIK API users. */
+  static final PublicOpenAPI USER = new PublicOpenAPI("/openapi/users.yaml");
+
   /** The extension file: UBIK API extensions. */
   static final PublicOpenAPI EXTENSION = new PublicOpenAPI("/openapi/extensions.yaml");
   static final PublicOpenAPI IVR = new PublicOpenAPI("/openapi/virtual-receptionists.yaml");

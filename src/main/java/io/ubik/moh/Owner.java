@@ -17,7 +17,7 @@ package io.ubik.moh;
 
 import com.google.gson.annotations.SerializedName;
 
-/** A person who owns a music on hold: a user of your organization. */
+/** A person who owns a music on hold: a login account of your organization. */
 public final class Owner {
 
   @SerializedName("email")

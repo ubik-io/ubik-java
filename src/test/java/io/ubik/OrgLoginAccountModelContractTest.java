@@ -21,25 +21,25 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import com.google.gson.annotations.SerializedName;
 import io.swagger.v3.oas.models.media.Schema;
 import io.ubik.cdr.Operator;
+import io.ubik.loginaccount.GetGroupResponse;
+import io.ubik.loginaccount.GetUserResponse;
+import io.ubik.loginaccount.GroupInList;
+import io.ubik.loginaccount.GroupMember;
+import io.ubik.loginaccount.GroupSortField;
+import io.ubik.loginaccount.ListGroupRequest;
+import io.ubik.loginaccount.ListGroupResponse;
+import io.ubik.loginaccount.ListUserRequest;
+import io.ubik.loginaccount.ListUserResponse;
+import io.ubik.loginaccount.MfaConfig;
+import io.ubik.loginaccount.MfaMethod;
+import io.ubik.loginaccount.PictureSource;
+import io.ubik.loginaccount.UserGroup;
+import io.ubik.loginaccount.UserSortField;
 import io.ubik.org.Activation;
 import io.ubik.org.Address;
 import io.ubik.org.BillingIdentity;
 import io.ubik.org.GetOrgResponse;
 import io.ubik.org.ListBillingIdentityResponse;
-import io.ubik.user.GetGroupResponse;
-import io.ubik.user.GetUserResponse;
-import io.ubik.user.GroupInList;
-import io.ubik.user.GroupMember;
-import io.ubik.user.GroupSortField;
-import io.ubik.user.ListGroupRequest;
-import io.ubik.user.ListGroupResponse;
-import io.ubik.user.ListUserRequest;
-import io.ubik.user.ListUserResponse;
-import io.ubik.user.MfaConfig;
-import io.ubik.user.MfaMethod;
-import io.ubik.user.PictureSource;
-import io.ubik.user.UserGroup;
-import io.ubik.user.UserSortField;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -49,11 +49,11 @@ import java.util.TreeSet;
 import org.junit.jupiter.api.Test;
 
 /**
- * Each organization and user model holds exactly the fields of its schema in
+ * Each organization and login account model holds exactly the fields of its schema in
  * the public organization and authentication OpenAPI files, and each enum
  * exactly its values.
  */
-class OrgUserModelContractTest {
+class OrgLoginAccountModelContractTest {
 
   @Test
   void eachModelHasExactlyItsSchemaFields() {
@@ -63,16 +63,16 @@ class OrgUserModelContractTest {
     org.put("BillingIdentity", BillingIdentity.class);
     org.put("ListBillingIdentityResponse", ListBillingIdentityResponse.class);
     assertModels(PublicOpenAPI.ORG, org);
-    Map<String, Class<?>> user = new LinkedHashMap<>();
-    user.put("GetUserResponse", GetUserResponse.class);
-    user.put("ListUserResponse", ListUserResponse.class);
-    user.put("MFAConfig", MfaConfig.class);
-    user.put("UserGroup", UserGroup.class);
-    user.put("GetGroupResponse", GetGroupResponse.class);
-    user.put("GroupInList", GroupInList.class);
-    user.put("GroupMember", GroupMember.class);
-    user.put("ListGroupResponse", ListGroupResponse.class);
-    assertModels(PublicOpenAPI.AUTH, user);
+    Map<String, Class<?>> account = new LinkedHashMap<>();
+    account.put("GetUserResponse", GetUserResponse.class);
+    account.put("ListUserResponse", ListUserResponse.class);
+    account.put("MFAConfig", MfaConfig.class);
+    account.put("UserGroup", UserGroup.class);
+    account.put("GetGroupResponse", GetGroupResponse.class);
+    account.put("GroupInList", GroupInList.class);
+    account.put("GroupMember", GroupMember.class);
+    account.put("ListGroupResponse", ListGroupResponse.class);
+    assertModels(PublicOpenAPI.AUTH, account);
   }
 
   @Test

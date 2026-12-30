@@ -17,7 +17,7 @@ package io.ubik.phonenumber;
 
 import com.google.gson.annotations.SerializedName;
 
-/** A person who owns a phone number: a user of your organization. */
+/** A person who owns a phone number: a login account of your organization. */
 public final class Owner {
 
   @SerializedName("email")

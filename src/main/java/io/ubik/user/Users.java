@@ -15,21 +15,23 @@
  */
 package io.ubik.user;
 
-import com.google.gson.JsonObject;
 import io.ubik.Page;
 import io.ubik.UBIKException;
 import io.ubik.internal.ApiRequest;
 import io.ubik.internal.PageImpl;
 import io.ubik.internal.Text;
 import io.ubik.internal.Transport;
-import java.nio.charset.StandardCharsets;
-import java.util.Base64;
 import java.util.Objects;
 
 /**
- * The users of your organization. Get it with {@code client.users()}.
+ * The users of your organization: the people its phones belong
+ * to. Get it with {@code client.users()}.
  *
- * <p>Reading them needs no right: every API key can.
+ * <p>They aren't the login accounts people sign in to UBIK with, which are
+ * {@code client.loginAccounts()}: a user may be linked to one, or have none.
+ *
+ * <p>Reading them needs no right: every API key can. They are added,
+ * changed and removed in UBIK.
  */
 public final class Users {
 
@@ -40,38 +42,41 @@ public final class Users {
     this.transport = transport;
   }
 
-  private static String scope(String orgId) {
+  private static String readScope(String orgId) {
     return "login:" + orgId + ":rw";
   }
 
   /**
-   * Searches the users by text, as typed in a search box: the first 100
-   * matches, best first, and how many match in all. To go through every user,
+   * Searches the users by text, as typed in a search box: the
+   * first 100 matches, and how many match in all. To go through every user,
    * use {@link #list()}.
    *
-   * @param q the text to search for; spaces at both ends are ignored (the API removes them)
-   * @throws IllegalArgumentException before sending, when q is empty or only spaces
+   * <p>In this answer, the language is always empty, the call recording add-on
+   * always false and its time always 0, whatever the user's: read them with
+   * {@link #get} or {@link #list()}.
+   *
+   * @param q the text to search for; the API removes control characters, then spaces at both ends
+   * @throws IllegalArgumentException before sending, when nothing is left of q once they are removed
    * @throws UBIKException for any refusal or a network error
    */
   public ListUserResponse search(String q) {
     Objects.requireNonNull(q, "q");
-    if (Text.isBlank(q)) {
+    if (Text.isEmptyNormalized(q)) {
       throw new IllegalArgumentException("q can't be empty");
     }
     String orgId = transport.getOrgId();
-    JsonObject body = new JsonObject();
-    body.addProperty("org_id", orgId);
-    body.addProperty("q", q);
     return transport
-        .send(ApiRequest.of("POST", "/api/v1/auth/user/search", scope(orgId)).json(body.toString()))
+        .send(
+            ApiRequest.of("GET", "/api/v1/user/search", readScope(orgId))
+                .query("org_id", orgId)
+                .query("q", q))
         .check()
         .parse(ListUserResponse.class);
   }
 
   /**
-   * The first page of the users, by email ascending: every user with a right in
-   * the organization, invited users who haven't signed in yet included. Use
-   * {@link Page#iterateAll()} for every page.
+   * The first page of the users, by name. Use {@link
+   * Page#iterateAll()} for every page.
    *
    * @throws UBIKException for any refusal or a network error
    */
@@ -80,8 +85,8 @@ public final class Users {
   }
 
   /**
-   * The first page of the users the request selects, in its order. Use {@link
-   * Page#iterateAll()} for every page.
+   * The first page of the users the request selects, in its
+   * order. Use {@link Page#iterateAll()} for every page.
    *
    * @throws UBIKException for any refusal (400 names the cause) or a network error
    */
@@ -91,19 +96,18 @@ public final class Users {
   }
 
   /**
-   * One user, by email.
+   * One user: its name, its language, its login account, its
+   * call recording add-on and its billing identity.
    *
-   * @param email the user's email, as typed: the API ignores its case
-   * @throws IllegalArgumentException before sending, when the email is empty, or when its base64
-   *     holds a /, which the API can't read (only with a ?, a DEL or a non-ASCII character)
-   * @throws io.ubik.NotFoundException when no user of the organization has this email
+   * @throws IllegalArgumentException before sending, when id is empty, "." or ".."
+   * @throws io.ubik.NotFoundException when the user doesn't exist in this organization
    * @throws UBIKException for any other refusal or a network error
    */
-  public GetUserResponse get(String email) {
+  public GetUserResponse get(String id) {
     String orgId = transport.getOrgId();
     return transport
         .send(
-            ApiRequest.of("GET", "/api/v1/auth/user/" + emailSegment(email), scope(orgId))
+            ApiRequest.of("GET", "/api/v1/user/" + ApiRequest.segment(id, "id"), readScope(orgId))
                 .query("org_id", orgId))
         .check()
         .parse(GetUserResponse.class);
@@ -114,28 +118,11 @@ public final class Users {
     ListUserResponse body =
         transport
             .send(
-                ApiRequest.of("POST", "/api/v1/auth/user/list", scope(orgId))
+                ApiRequest.of("POST", "/api/v1/user/list", readScope(orgId))
                     .json(request.toJson(orgId, page)))
             .check()
             .parse(ListUserResponse.class);
     return new PageImpl<>(
         body.getData(), body.getTotal(), page, request.getNbPerPage(), next -> listPage(request, next));
-  }
-
-  /**
-   * The email as the path wants it: the standard base64 of its UTF-8 bytes, with = padding, not
-   * percent-encoded (the API decodes no percent-encoding).
-   */
-  static String emailSegment(String email) {
-    Objects.requireNonNull(email, "email");
-    if (email.isEmpty()) {
-      throw new IllegalArgumentException("email can't be empty");
-    }
-    String encoded = Base64.getEncoder().encodeToString(email.getBytes(StandardCharsets.UTF_8));
-    if (encoded.indexOf('/') >= 0) {
-      throw new IllegalArgumentException(
-          "The API can't read the email \"" + email + "\": its base64 holds a /");
-    }
-    return encoded;
   }
 }

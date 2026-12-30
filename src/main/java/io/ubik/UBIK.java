@@ -27,6 +27,8 @@ import io.ubik.extension.Extensions;
 import io.ubik.fax.Faxes;
 import io.ubik.invoice.Invoices;
 import io.ubik.ivr.Ivr;
+import io.ubik.loginaccount.Groups;
+import io.ubik.loginaccount.LoginAccounts;
 import io.ubik.moh.Moh;
 import io.ubik.internal.TokenSource;
 import io.ubik.internal.Transport;
@@ -36,7 +38,6 @@ import io.ubik.payment.Payments;
 import io.ubik.phone.Phones;
 import io.ubik.phonenumber.PhoneNumbers;
 import io.ubik.storage.FileStorage;
-import io.ubik.user.Groups;
 import io.ubik.user.Users;
 import java.net.http.HttpClient;
 import java.time.Clock;
@@ -56,10 +57,11 @@ public final class UBIK {
   private final Recordings recordings;
   private final Org org;
   private final BillingIdentities billingIdentities;
-  private final Users users;
+  private final LoginAccounts loginAccounts;
   private final Groups groups;
   private final PhoneNumbers phoneNumbers;
   private final Phones phones;
+  private final Users users;
   private final Extensions extensions;
   private final Ivr ivr;
   private final Moh moh;
@@ -101,10 +103,11 @@ public final class UBIK {
     this.recordings = new Recordings(transport);
     this.org = new Org(transport);
     this.billingIdentities = new BillingIdentities(transport);
-    this.users = new Users(transport);
+    this.loginAccounts = new LoginAccounts(transport);
     this.groups = new Groups(transport);
     this.phoneNumbers = new PhoneNumbers(transport);
     this.phones = new Phones(transport);
+    this.users = new Users(transport);
     this.extensions = new Extensions(transport);
     this.ivr = new Ivr(transport);
     this.moh = new Moh(transport);
@@ -139,12 +142,15 @@ public final class UBIK {
     return billingIdentities;
   }
 
-  /** The users of your organization. */
-  public Users users() {
-    return users;
+  /**
+   * The login accounts of your organization: what people sign in to UBIK with.
+   * The people its phones belong to are {@link #users()}.
+   */
+  public LoginAccounts loginAccounts() {
+    return loginAccounts;
   }
 
-  /** The groups of users of your organization, which can own users, phones, extensions and so on. */
+  /** The groups of login accounts of your organization, which can own users, phones, extensions and so on. */
   public Groups groups() {
     return groups;
   }
@@ -157,6 +163,14 @@ public final class UBIK {
   /** The phones of your organization. */
   public Phones phones() {
     return phones;
+  }
+
+  /**
+   * The users of your organization: the people its phones belong
+   * to. The login accounts people sign in to UBIK with are {@link #loginAccounts()}.
+   */
+  public Users users() {
+    return users;
   }
 
   /** The extensions of your organization. */

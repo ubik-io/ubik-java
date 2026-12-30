@@ -17,8 +17,8 @@ package io.ubik.user;
 
 import com.google.gson.annotations.SerializedName;
 
-/** A member of a group: a user of your organization. */
-public final class GroupMember {
+/** A person who owns a user: a login account of your organization. */
+public final class Owner {
 
   @SerializedName("email")
   private String email;
@@ -27,24 +27,24 @@ public final class GroupMember {
   @SerializedName("picture_url")
   private String pictureUrl;
 
-  private GroupMember() {}
+  private Owner() {}
 
   /**
-   * The member's email, which identifies them.
+   * The person's email.
    */
   public String getEmail() {
     return email;
   }
 
   /**
-   * The member's name.
+   * The person's name.
    */
   public String getFullname() {
     return fullname;
   }
 
   /**
-   * The address of the member's picture; "" when none.
+   * The address of the person's picture; "" when none.
    */
   public String getPictureUrl() {
     return pictureUrl;

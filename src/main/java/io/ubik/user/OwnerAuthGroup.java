@@ -13,28 +13,31 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-
 package io.ubik.user;
 
-/** A field {@link ListGroupRequest} can sort the groups by. */
-public enum GroupSortField {
-  /** The id. */
-  ID("id"),
-  /** The name (the default). */
-  NAME("name"),
-  /** The id of its billing identity. */
-  BILLING_IDENTITY_ID("billing_identity_id"),
-  /** When it was created. */
-  CREATION_TIMESTAMP_MILLI("creation_timestamp_milli");
+import com.google.gson.annotations.SerializedName;
 
-  private final String value;
+/** A group that owns a user. */
+public final class OwnerAuthGroup {
 
-  GroupSortField(String value) {
-    this.value = value;
+  @SerializedName("id")
+  private String id;
+  @SerializedName("name")
+  private String name;
+
+  private OwnerAuthGroup() {}
+
+  /**
+   * The group's id.
+   */
+  public String getId() {
+    return id;
   }
 
-  /** The field on the wire. */
-  public String getValue() {
-    return value;
+  /**
+   * The group's name.
+   */
+  public String getName() {
+    return name;
   }
 }

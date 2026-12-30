@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package io.ubik.user;
+package io.ubik.loginaccount;
 
 import io.ubik.Page;
 import io.ubik.UBIKException;
@@ -23,9 +23,9 @@ import io.ubik.internal.Transport;
 import java.util.Objects;
 
 /**
- * Your organization's groups. A group is a set of users that can own users,
- * phones, extensions and so on: its members may change what it owns. Get it
- * with {@code client.groups()}.
+ * Your organization's groups. A group is a set of login accounts that can own
+ * users, phones, extensions and so on: its members may change what it owns.
+ * Get it with {@code client.groups()}.
  *
  * <p>Reading them needs no right: every API key can. Only an administrator
  * adds, changes or removes one, in UBIK.
