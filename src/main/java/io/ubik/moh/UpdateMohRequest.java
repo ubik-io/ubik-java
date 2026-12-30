@@ -109,7 +109,7 @@ public final class UpdateMohRequest {
     }
 
     /**
-     * The people who own the music on hold, by email: users of your organization who
+     * The people who own the music on hold, by email: login accounts of your organization that
      * may change it without the right "Music on hold: Read / Write". At most 1024. They replace
      * the ones it has; none removes them all. The API refuses them for the default music on hold.
      */

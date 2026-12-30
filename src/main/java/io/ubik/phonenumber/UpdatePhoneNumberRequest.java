@@ -136,7 +136,7 @@ public final class UpdatePhoneNumberRequest {
     }
 
     /**
-     * The people who own the phone number, by email: users of your organization who
+     * The people who own the phone number, by email: login accounts of your organization that
      * may change it without the right "Phone numbers: Read / Write". At most 1024. They replace
      * the ones it has; none removes them all.
      */

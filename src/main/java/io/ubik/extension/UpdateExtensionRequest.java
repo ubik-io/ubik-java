@@ -39,8 +39,8 @@ import java.util.Objects;
  *
  * <p>The API checks the values and answers 400 with its reason: for example
  * an empty description, a ring time outside 5 to 120 seconds, a password that
- * isn't a number of at least 4 digits, an owner who isn't a user or a group of
- * your organization, or a closed side while the extension is open all week.
+ * isn't a number of at least 4 digits, an owner that isn't a login account or a
+ * group of your organization, or a closed side while the extension is open all week.
  */
 public final class UpdateExtensionRequest {
 
@@ -182,7 +182,7 @@ public final class UpdateExtensionRequest {
     }
 
     /**
-     * The people who own it, by email: users of your organization who may update the
+     * The people who own it, by email: login accounts of your organization that may update the
      * extension without the right "Extensions: Read / Write". At most 1024.
      * None removes them all, as {@link #removeOwners()} does.
      */

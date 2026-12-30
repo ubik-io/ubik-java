@@ -18,7 +18,7 @@ package io.ubik.phone;
 
 import com.google.gson.annotations.SerializedName;
 
-/** A user's sign-in account. */
+/** A user's login account. */
 public final class GetUserResponseAuthUser {
 
   @SerializedName("email")

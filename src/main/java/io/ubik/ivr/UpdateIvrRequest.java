@@ -133,7 +133,7 @@ public final class UpdateIvrRequest {
     }
 
     /**
-     * The people who own the virtual receptionist, by email: users of your organization who
+     * The people who own the virtual receptionist, by email: login accounts of your organization that
      * may change it without the right "Virtual receptionists: Read / Write". At most 1024. They replace
      * the ones it has; none removes them all.
      */

@@ -160,7 +160,7 @@ public final class UpdatePhoneRequest {
     }
 
     /**
-     * The people who own the phone, by email: users of your organization who
+     * The people who own the phone, by email: login accounts of your organization that
      * may change it without the right "Phones: Read / Write". At most 1024. They replace
      * the ones it has; none removes them all.
      */

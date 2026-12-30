@@ -147,8 +147,8 @@ public final class Moh {
   }
 
   /**
-   * Adds a music on hold, with no audio file: {@link #add(String)}, which can also give it to a
-   * group.
+   * Adds a music on hold, with no audio file, as {@link #add(String)} does, and can also give it to
+   * a group.
    *
    * @return the music on hold, as added
    * @throws UBIKException with status 400 and the reason for a value the API refuses; for any
