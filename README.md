@@ -290,7 +290,7 @@ Every API key can read the phones. Adding, updating and removing need the right 
 
 ### Users
 
-The people of your organization, whose phones and extensions these are. They aren't the [login accounts](#login-accounts) people sign in to UBIK with: a user may be linked to one, or have none.
+The people of your organization, whose phones these are. They aren't the [login accounts](#login-accounts) people sign in to UBIK with: a user may be linked to one, or have none.
 
 ```java
 import io.ubik.cdr.Operator;
