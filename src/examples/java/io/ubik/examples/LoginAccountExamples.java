@@ -17,40 +17,40 @@
 package io.ubik.examples;
 
 import io.ubik.UBIK;
-import io.ubik.user.GetUserResponse;
-import io.ubik.user.ListUserResponse;
+import io.ubik.loginaccount.GetUserResponse;
+import io.ubik.loginaccount.ListUserResponse;
 
-/** The users, for the reference pages. */
-public final class UserExamples {
+/** The login accounts, for the reference pages. */
+public final class LoginAccountExamples {
 
-  private UserExamples() {}
+  private LoginAccountExamples() {}
 
   public static ListUserResponse search(UBIK client) {
-    // [START user-search]
+    // [START login-account-search]
     // As typed in a search box: the first 100 matches, best first.
-    ListUserResponse found = client.users().search("julie");
-    for (GetUserResponse user : found.getData()) {
-      System.out.println(user.getEmail() + " " + user.getFullname());
+    ListUserResponse found = client.loginAccounts().search("julie");
+    for (GetUserResponse account : found.getData()) {
+      System.out.println(account.getEmail() + " " + account.getFullname());
     }
-    // [END user-search]
+    // [END login-account-search]
     return found;
   }
 
   public static void list(UBIK client) {
-    // [START user-list]
-    // Every user, by email; the pages are fetched as you go.
-    for (GetUserResponse user : client.users().list().iterateAll()) {
-      System.out.println(user.getEmail() + " " + user.getFullname());
+    // [START login-account-list]
+    // Every login account, by email; the pages are fetched as you go.
+    for (GetUserResponse account : client.loginAccounts().list().iterateAll()) {
+      System.out.println(account.getEmail() + " " + account.getFullname());
     }
-    // [END user-list]
+    // [END login-account-list]
   }
 
   public static GetUserResponse get(UBIK client) {
-    // [START user-get]
+    // [START login-account-get]
     // By email: its case doesn't matter.
-    GetUserResponse user = client.users().get("julie@example.com");
-    System.out.println(user.getFullname() + ": " + user.getScopeList());
-    // [END user-get]
-    return user;
+    GetUserResponse account = client.loginAccounts().get("julie@example.com");
+    System.out.println(account.getFullname() + ": " + account.getScopeList());
+    // [END login-account-get]
+    return account;
   }
 }

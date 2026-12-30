@@ -26,13 +26,13 @@ import io.ubik.org.Address;
 import io.ubik.org.BillingIdentity;
 import io.ubik.org.GetOrgResponse;
 import io.ubik.org.ListBillingIdentityResponse;
-import io.ubik.user.GetUserResponse;
-import io.ubik.user.ListUserRequest;
-import io.ubik.user.ListUserResponse;
-import io.ubik.user.MfaConfig;
-import io.ubik.user.MfaMethod;
-import io.ubik.user.PictureSource;
-import io.ubik.user.UserSortField;
+import io.ubik.loginaccount.GetUserResponse;
+import io.ubik.loginaccount.ListUserRequest;
+import io.ubik.loginaccount.ListUserResponse;
+import io.ubik.loginaccount.MfaConfig;
+import io.ubik.loginaccount.MfaMethod;
+import io.ubik.loginaccount.PictureSource;
+import io.ubik.loginaccount.UserSortField;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -42,11 +42,11 @@ import java.util.TreeSet;
 import org.junit.jupiter.api.Test;
 
 /**
- * Each organization and user model holds exactly the fields of its schema in
+ * Each organization and login account model holds exactly the fields of its schema in
  * the public organization and authentication OpenAPI files, and each enum
  * exactly its values.
  */
-class OrgUserModelContractTest {
+class OrgLoginAccountModelContractTest {
 
   @Test
   void eachModelHasExactlyItsSchemaFields() {
@@ -56,11 +56,11 @@ class OrgUserModelContractTest {
     org.put("BillingIdentity", BillingIdentity.class);
     org.put("ListBillingIdentityResponse", ListBillingIdentityResponse.class);
     assertModels(PublicOpenAPI.ORG, org);
-    Map<String, Class<?>> user = new LinkedHashMap<>();
-    user.put("GetUserResponse", GetUserResponse.class);
-    user.put("ListUserResponse", ListUserResponse.class);
-    user.put("MFAConfig", MfaConfig.class);
-    assertModels(PublicOpenAPI.AUTH, user);
+    Map<String, Class<?>> account = new LinkedHashMap<>();
+    account.put("GetUserResponse", GetUserResponse.class);
+    account.put("ListUserResponse", ListUserResponse.class);
+    account.put("MFAConfig", MfaConfig.class);
+    assertModels(PublicOpenAPI.AUTH, account);
   }
 
   @Test

@@ -13,11 +13,11 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package io.ubik.user;
+package io.ubik.loginaccount;
 
 import com.google.gson.annotations.SerializedName;
 
-/** A sign-in factor of a user. */
+/** A sign-in factor of a login account. */
 public final class MfaConfig {
 
   @SerializedName("id")
@@ -62,7 +62,7 @@ public final class MfaConfig {
   }
 
   /**
-   * When the factor was added, in Unix milliseconds. For EMAIL, when the user was created.
+   * When the factor was added, in Unix milliseconds. For EMAIL, when the login account was created.
    */
   public long getCreationTimestampMilli() {
     return creationTimestampMilli;

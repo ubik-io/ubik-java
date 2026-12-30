@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package io.ubik.phonesystemuser;
+package io.ubik.user;
 
 import com.google.gson.JsonObject;
 import io.ubik.cdr.Operator;
@@ -23,7 +23,7 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * Which phone system users to list, in which order, and how many per page.
+ * Which users to list, in which order, and how many per page.
  *
  * <pre>{@code
  * ListUserRequest request = ListUserRequest.newBuilder()

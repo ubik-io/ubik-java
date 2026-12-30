@@ -22,11 +22,11 @@ import io.ubik.examples.CallQualityExamples;
 import io.ubik.examples.CallTotalsExamples;
 import io.ubik.examples.ExtensionExamples;
 import io.ubik.examples.IvrExamples;
+import io.ubik.examples.LoginAccountExamples;
 import io.ubik.examples.MohExamples;
 import io.ubik.examples.OrgExamples;
 import io.ubik.examples.PhoneExamples;
 import io.ubik.examples.PhoneNumberExamples;
-import io.ubik.examples.PhoneSystemUserExamples;
 import io.ubik.examples.RecordingExamples;
 import io.ubik.examples.UserExamples;
 import java.nio.file.Files;
@@ -35,7 +35,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * The reference pages' examples for call history, extensions, virtual receptionists, music on
- * hold, phone numbers, phones, phone system users, the organization and its users: each one runs against the test
+ * hold, phone numbers, phones, users, the organization and its login accounts: each one runs against the test
  * server, which answers with the published OpenAPI example, and sends a request the file accepts.
  */
 class TelephonyExamplesTest extends ReferenceExamplesTestBase {
@@ -49,8 +49,9 @@ class TelephonyExamplesTest extends ReferenceExamplesTestBase {
           "moh-system-download", "phone-number-search", "phone-number-list", "phone-number-get",
           "phone-number-update", "phone-number-remove", "phone-number-check-emergency-address",
           "phone-search", "phone-list", "phone-get", "phone-add", "phone-update", "phone-remove",
-          "phone-system-user-search", "phone-system-user-list", "phone-system-user-get",
-          "org-get", "billing-identity-list", "billing-identity-get", "user-search", "user-list", "user-get");
+          "user-search", "user-list", "user-get",
+          "org-get", "billing-identity-list", "billing-identity-get",
+          "login-account-search", "login-account-list", "login-account-get");
 
   @Override
   List<String> ids() {
@@ -77,7 +78,7 @@ class TelephonyExamplesTest extends ReferenceExamplesTestBase {
     String[][] prefixes = {
       {"extension-", "extensions()"}, {"ivr-", "ivr()"}, {"moh-", "moh()"},
       {"phone-number-", "phoneNumbers()"},
-      {"phone-system-user-", "phoneSystemUsers()"}, {"phone-", "phones()"}, {"user-", "users()"},
+      {"user-", "users()"}, {"phone-", "phones()"}, {"login-account-", "loginAccounts()"},
     };
     for (String[] p : prefixes) {
       if (id.startsWith(p[0])) {
@@ -176,17 +177,17 @@ class TelephonyExamplesTest extends ReferenceExamplesTestBase {
   }
 
   @Test
-  void phoneSystemUsers() {
-    PublicOpenAPI f = PublicOpenAPI.PHONE_SYSTEM_USER;
-    check(f, "GET", "/api/v1/user/search", "/api/v1/user/search", () -> PhoneSystemUserExamples.search(client));
+  void users() {
+    PublicOpenAPI f = PublicOpenAPI.USER;
+    check(f, "GET", "/api/v1/user/search", "/api/v1/user/search", () -> UserExamples.search(client));
     check(f, "POST", "/api/v1/user/list", "/api/v1/user/list",
-        () -> PhoneSystemUserExamples.list(client, "identity-1"));
+        () -> UserExamples.list(client, "identity-1"));
     check(f, "GET", "/api/v1/user/{user_id}", "/api/v1/user/user-1",
-        () -> PhoneSystemUserExamples.get(client, "user-1"));
+        () -> UserExamples.get(client, "user-1"));
   }
 
   @Test
-  void organizationAndUsers() {
+  void organizationAndLoginAccounts() {
     check(PublicOpenAPI.ORG, "GET", "/api/v1/org/{org_id}", "/api/v1/org/" + TestKeys.ORG_ID,
         () -> OrgExamples.get(client));
     String identities = "/api/v1/org/" + TestKeys.ORG_ID + "/billing-identity";
@@ -195,9 +196,9 @@ class TelephonyExamplesTest extends ReferenceExamplesTestBase {
     check(PublicOpenAPI.ORG, "GET", "/api/v1/org/{org_id}/billing-identity/{billing_identity_id}",
         identities + "/identity-1", () -> OrgExamples.getBillingIdentity(client, "identity-1"));
     PublicOpenAPI f = PublicOpenAPI.AUTH;
-    check(f, "POST", "/api/v1/auth/user/search", "/api/v1/auth/user/search", () -> UserExamples.search(client));
-    check(f, "POST", "/api/v1/auth/user/list", "/api/v1/auth/user/list", () -> UserExamples.list(client));
+    check(f, "POST", "/api/v1/auth/user/search", "/api/v1/auth/user/search", () -> LoginAccountExamples.search(client));
+    check(f, "POST", "/api/v1/auth/user/list", "/api/v1/auth/user/list", () -> LoginAccountExamples.list(client));
     check(f, "GET", "/api/v1/auth/user/{b64Email}", "/api/v1/auth/user/anVsaWVAZXhhbXBsZS5jb20=",
-        () -> UserExamples.get(client));
+        () -> LoginAccountExamples.get(client));
   }
 }

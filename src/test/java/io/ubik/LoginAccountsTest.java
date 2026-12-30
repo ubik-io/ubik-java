@@ -27,12 +27,12 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import io.ubik.cdr.Operator;
 import io.ubik.internal.Json;
-import io.ubik.user.GetUserResponse;
-import io.ubik.user.ListUserRequest;
-import io.ubik.user.ListUserResponse;
-import io.ubik.user.MfaMethod;
-import io.ubik.user.PictureSource;
-import io.ubik.user.UserSortField;
+import io.ubik.loginaccount.GetUserResponse;
+import io.ubik.loginaccount.ListUserRequest;
+import io.ubik.loginaccount.ListUserResponse;
+import io.ubik.loginaccount.MfaMethod;
+import io.ubik.loginaccount.PictureSource;
+import io.ubik.loginaccount.UserSortField;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
@@ -40,10 +40,10 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /**
- * client.users() against the public authentication OpenAPI file: search,
- * list with its filters, order and pages, and one user by email.
+ * client.loginAccounts() against the public authentication OpenAPI file: search,
+ * list with its filters, order and pages, and one login account by email.
  */
-class UsersTest {
+class LoginAccountsTest {
 
   private static final String SEARCH = "/api/v1/auth/user/search";
   private static final String LIST = "/api/v1/auth/user/list";
@@ -80,7 +80,7 @@ class UsersTest {
     String example = PublicOpenAPI.AUTH.postResponseExample(SEARCH, "200", null);
     server.route(SEARCH, 200, "application/json", example);
 
-    ListUserResponse found = client.users().search(" julie ");
+    ListUserResponse found = client.loginAccounts().search(" julie ");
 
     StubServer.Request request = server.requests(SEARCH).get(0);
     assertEquals("POST", request.method);
@@ -103,9 +103,9 @@ class UsersTest {
       "\u2028\u2029\u202F\u205F\u3000"
     };
     for (String q : blanks) {
-      assertThrows(IllegalArgumentException.class, () -> client.users().search(q), "q=" + q);
+      assertThrows(IllegalArgumentException.class, () -> client.loginAccounts().search(q), "q=" + q);
     }
-    assertThrows(NullPointerException.class, () -> client.users().search(null));
+    assertThrows(NullPointerException.class, () -> client.loginAccounts().search(null));
     assertEquals(0, server.requests().size());
   }
 
@@ -113,9 +113,9 @@ class UsersTest {
   void searchSendsAQWithOnlyACharacterGoDoesNotTrim() {
     // U+200B, U+180E and U+FEFF are not spaces for Go: the API searches them.
     server.route(SEARCH, 200, "application/json", "{\"data\":[],\"total\":0}");
-    client.users().search("\u200B");
-    client.users().search("\u180E");
-    client.users().search("\uFEFF");
+    client.loginAccounts().search("\u200B");
+    client.loginAccounts().search("\u180E");
+    client.loginAccounts().search("\uFEFF");
     assertEquals(3, server.requests(SEARCH).size());
   }
 
@@ -123,7 +123,7 @@ class UsersTest {
   void eachPublishedSearch400IsAUBIKException() {
     String body = "q cannot be empty";
     server.route(SEARCH, 400, "text/plain", body);
-    UBIKException e = assertThrows(UBIKException.class, () -> client.users().search("x"));
+    UBIKException e = assertThrows(UBIKException.class, () -> client.loginAccounts().search("x"));
     assertEquals(400, e.getStatusCode());
     assertEquals("HTTP 400: " + body, e.getMessage());
   }
@@ -131,7 +131,7 @@ class UsersTest {
   @Test
   void aRefusedSearchIsAPermissionDeniedException() {
     server.route(SEARCH, 403, "text/plain", "forbidden");
-    assertThrows(PermissionDeniedException.class, () -> client.users().search("x"));
+    assertThrows(PermissionDeniedException.class, () -> client.loginAccounts().search("x"));
   }
 
   // list
@@ -141,7 +141,7 @@ class UsersTest {
     String example = PublicOpenAPI.AUTH.postResponseExample(LIST, "200", null);
     server.route(LIST, 200, "application/json", example);
 
-    Page<GetUserResponse> page = client.users().list();
+    Page<GetUserResponse> page = client.loginAccounts().list();
 
     StubServer.Request request = server.requests(LIST).get(0);
     PublicOpenAPI.AUTH.assertValidRequest("POST", request.path, null, request.contentType, request.body);
@@ -172,7 +172,7 @@ class UsersTest {
             .setPage(3)
             .build();
 
-    client.users().list(request);
+    client.loginAccounts().list(request);
 
     StubServer.Request sent = server.requests(LIST).get(0);
     PublicOpenAPI.AUTH.assertValidRequest("POST", sent.path, null, sent.contentType, sent.body);
@@ -195,7 +195,7 @@ class UsersTest {
   void eachSortFieldIsAcceptedByTheContract() {
     server.route(LIST, 200, "application/json", "{\"data\":[],\"total\":0}");
     for (UserSortField field : UserSortField.values()) {
-      client.users().list(ListUserRequest.newBuilder().setSort(field, true).build());
+      client.loginAccounts().list(ListUserRequest.newBuilder().setSort(field, true).build());
     }
     List<StubServer.Request> requests = server.requests(LIST);
     assertEquals(UserSortField.values().length, requests.size());
@@ -224,7 +224,7 @@ class UsersTest {
 
     List<String> emails = new ArrayList<>();
     for (GetUserResponse u :
-        client.users().list(ListUserRequest.newBuilder().setNbPerPage(2).build()).iterateAll()) {
+        client.loginAccounts().list(ListUserRequest.newBuilder().setNbPerPage(2).build()).iterateAll()) {
       emails.add(u.getEmail());
     }
 
@@ -251,7 +251,7 @@ class UsersTest {
   void aRefusedListIsAUBIKExceptionWithTheAPIsMessage() {
     String body = "field 'nope' is not allowed";
     server.route(LIST, 400, "text/plain", body);
-    UBIKException e = assertThrows(UBIKException.class, () -> client.users().list());
+    UBIKException e = assertThrows(UBIKException.class, () -> client.loginAccounts().list());
     assertEquals(400, e.getStatusCode());
     assertEquals("HTTP 400: " + body, e.getMessage());
   }
@@ -285,7 +285,7 @@ class UsersTest {
     String path = "/api/v1/auth/user/anVsaWVAZXhhbXBsZS5jb20=";
     server.route(path, 200, "application/json", example);
 
-    GetUserResponse user = client.users().get("julie@example.com");
+    GetUserResponse user = client.loginAccounts().get("julie@example.com");
 
     StubServer.Request request = server.requests(path).get(0);
     assertEquals("GET", request.method);
@@ -307,7 +307,7 @@ class UsersTest {
     server.route(path, 200, "application/json",
         PublicOpenAPI.AUTH.getResponseExample(GET_TEMPLATE, "200", "application/json", null));
 
-    client.users().get("jo~e@example.com");
+    client.loginAccounts().get("jo~e@example.com");
 
     StubServer.Request request = server.requests(path).get(0);
     assertEquals(path, request.rawPath);
@@ -318,8 +318,8 @@ class UsersTest {
     server.respond(200, "application/json",
         PublicOpenAPI.AUTH.getResponseExample(GET_TEMPLATE, "200", "application/json", null));
 
-    client.users().get("Julie@Example.com");
-    client.users().get("\u00e9lise@example.com");
+    client.loginAccounts().get("Julie@Example.com");
+    client.loginAccounts().get("\u00e9lise@example.com");
 
     List<StubServer.Request> gets = new ArrayList<>();
     for (StubServer.Request request : server.requests()) {
@@ -335,11 +335,11 @@ class UsersTest {
   void getRefusesBeforeSendingAnEmailTheAPICantRead() {
     // ab?@example.com encodes to YWI/QGV4YW1wbGUuY29t: the / would split the path.
     IllegalArgumentException slash =
-        assertThrows(IllegalArgumentException.class, () -> client.users().get("ab?@example.com"));
+        assertThrows(IllegalArgumentException.class, () -> client.loginAccounts().get("ab?@example.com"));
     assertEquals(
         "The API can't read the email \"ab?@example.com\": its base64 holds a /", slash.getMessage());
-    assertThrows(IllegalArgumentException.class, () -> client.users().get(""));
-    assertThrows(NullPointerException.class, () -> client.users().get(null));
+    assertThrows(IllegalArgumentException.class, () -> client.loginAccounts().get(""));
+    assertThrows(NullPointerException.class, () -> client.loginAccounts().get(null));
     assertEquals(0, server.requests().size());
   }
 
@@ -348,7 +348,7 @@ class UsersTest {
     String path = "/api/v1/auth/user/anVsaWVAZXhhbXBsZS5jb20=";
     server.route(path, 404, "text/plain", "");
     NotFoundException e =
-        assertThrows(NotFoundException.class, () -> client.users().get("julie@example.com"));
+        assertThrows(NotFoundException.class, () -> client.loginAccounts().get("julie@example.com"));
     assertEquals("HTTP 404", e.getMessage());
   }
 
@@ -368,10 +368,10 @@ class UsersTest {
                   .encodeToString(email.getBytes(java.nio.charset.StandardCharsets.UTF_8));
       server.route(path, Integer.parseInt(c[0]), "text/plain", body);
       if (c[0].equals("403")) {
-        assertThrows(PermissionDeniedException.class, () -> client.users().get(email));
+        assertThrows(PermissionDeniedException.class, () -> client.loginAccounts().get(email));
         continue;
       }
-      UBIKException e = assertThrows(UBIKException.class, () -> client.users().get(email));
+      UBIKException e = assertThrows(UBIKException.class, () -> client.loginAccounts().get(email));
       assertEquals(Integer.parseInt(c[0]), e.getStatusCode(), String.valueOf(c[1]));
     }
   }
@@ -385,7 +385,7 @@ class UsersTest {
     example.getAsJsonArray("mfa_config_list").get(0).getAsJsonObject().addProperty("method", "SMS");
     server.route("/api/v1/auth/user/anVsaWVAZXhhbXBsZS5jb20=", 200, "application/json", example.toString());
 
-    GetUserResponse user = client.users().get("julie@example.com");
+    GetUserResponse user = client.loginAccounts().get("julie@example.com");
 
     assertEquals(MfaMethod.UNRECOGNIZED, user.getMfaConfigList().get(0).getMethod());
     assertEquals("SMS", user.getMfaConfigList().get(0).getMethodValue());

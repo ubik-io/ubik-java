@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package io.ubik.user;
+package io.ubik.loginaccount;
 
 /** A sign-in factor. New values can appear: they read as UNRECOGNIZED. */
 public enum MfaMethod {

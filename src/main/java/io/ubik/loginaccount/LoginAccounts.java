@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package io.ubik.user;
+package io.ubik.loginaccount;
 
 import com.google.gson.JsonObject;
 import io.ubik.Page;
@@ -27,16 +27,20 @@ import java.util.Base64;
 import java.util.Objects;
 
 /**
- * The users of your organization. Get it with {@code client.users()}.
+ * The login accounts of your organization: what people sign in to UBIK with.
+ * Get it with {@code client.loginAccounts()}.
+ *
+ * <p>They aren't the people your phones and extensions belong to, which are
+ * {@code client.users()}.
  *
  * <p>Reading them needs no right: every API key can.
  */
-public final class Users {
+public final class LoginAccounts {
 
   private final Transport transport;
 
-  /** Internal: get this service with {@code client.users()}. */
-  public Users(Transport transport) {
+  /** Internal: get this service with {@code client.loginAccounts()}. */
+  public LoginAccounts(Transport transport) {
     this.transport = transport;
   }
 
@@ -45,9 +49,9 @@ public final class Users {
   }
 
   /**
-   * Searches the users by text, as typed in a search box: the first 100
-   * matches, best first, and how many match in all. To go through every user,
-   * use {@link #list()}.
+   * Searches the login accounts by text, as typed in a search box: the first
+   * 100 matches, best first, and how many match in all. To go through every
+   * one, use {@link #list()}.
    *
    * @param q the text to search for; spaces at both ends are ignored (the API removes them)
    * @throws IllegalArgumentException before sending, when q is empty or only spaces
@@ -69,9 +73,9 @@ public final class Users {
   }
 
   /**
-   * The first page of the users, by email ascending: every user with a right in
-   * the organization, invited users who haven't signed in yet included. Use
-   * {@link Page#iterateAll()} for every page.
+   * The first page of the login accounts, by email ascending: every one with a
+   * right in the organization, invited people who haven't signed in yet
+   * included. Use {@link Page#iterateAll()} for every page.
    *
    * @throws UBIKException for any refusal or a network error
    */
@@ -80,7 +84,7 @@ public final class Users {
   }
 
   /**
-   * The first page of the users the request selects, in its order. Use {@link
+   * The first page of the login accounts the request selects, in its order. Use {@link
    * Page#iterateAll()} for every page.
    *
    * @throws UBIKException for any refusal (400 names the cause) or a network error
@@ -91,12 +95,12 @@ public final class Users {
   }
 
   /**
-   * One user, by email.
+   * One login account, by email.
    *
-   * @param email the user's email, as typed: the API ignores its case
+   * @param email the login account's email, as typed: the API ignores its case
    * @throws IllegalArgumentException before sending, when the email is empty, or when its base64
    *     holds a /, which the API can't read (only with a ?, a DEL or a non-ASCII character)
-   * @throws io.ubik.NotFoundException when no user of the organization has this email
+   * @throws io.ubik.NotFoundException when no login account of the organization has this email
    * @throws UBIKException for any other refusal or a network error
    */
   public GetUserResponse get(String email) {

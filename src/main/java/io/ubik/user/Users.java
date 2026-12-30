@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package io.ubik.phonesystemuser;
+package io.ubik.user;
 
 import io.ubik.Page;
 import io.ubik.UBIKException;
@@ -24,22 +24,21 @@ import io.ubik.internal.Transport;
 import java.util.Objects;
 
 /**
- * The phone system's users: the people of your organization its phones and
- * extensions belong to. Get it with {@code client.phoneSystemUsers()}.
+ * The users of your organization: the people its phones and extensions belong
+ * to. Get it with {@code client.users()}.
  *
  * <p>They aren't the login accounts people sign in to UBIK with, which are
- * {@code client.users()}: a phone system user may be linked to one, or have
- * none.
+ * {@code client.loginAccounts()}: a user may be linked to one, or have none.
  *
  * <p>Reading them needs no right: every API key can. Only an administrator
  * adds, changes or removes one, in UBIK.
  */
-public final class PhoneSystemUsers {
+public final class Users {
 
   private final Transport transport;
 
-  /** Internal: get this service with {@code client.phoneSystemUsers()}. */
-  public PhoneSystemUsers(Transport transport) {
+  /** Internal: get this service with {@code client.users()}. */
+  public Users(Transport transport) {
     this.transport = transport;
   }
 
@@ -48,7 +47,7 @@ public final class PhoneSystemUsers {
   }
 
   /**
-   * Searches the phone system users by text, as typed in a search box: the
+   * Searches the users by text, as typed in a search box: the
    * first 100 matches, and how many match in all. To go through every user,
    * use {@link #list()}.
    *
@@ -76,7 +75,7 @@ public final class PhoneSystemUsers {
   }
 
   /**
-   * The first page of the phone system users, by name. Use {@link
+   * The first page of the users, by name. Use {@link
    * Page#iterateAll()} for every page.
    *
    * @throws UBIKException for any refusal or a network error
@@ -86,7 +85,7 @@ public final class PhoneSystemUsers {
   }
 
   /**
-   * The first page of the phone system users the request selects, in its
+   * The first page of the users the request selects, in its
    * order. Use {@link Page#iterateAll()} for every page.
    *
    * @throws UBIKException for any refusal (400 names the cause) or a network error
@@ -97,7 +96,7 @@ public final class PhoneSystemUsers {
   }
 
   /**
-   * One phone system user: its name, its language, its login account, its
+   * One user: its name, its language, its login account, its
    * call recording add-on and its billing identity.
    *
    * @throws IllegalArgumentException before sending, when id is empty, "." or ".."

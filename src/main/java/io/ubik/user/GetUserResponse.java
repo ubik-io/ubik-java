@@ -13,12 +13,12 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package io.ubik.phonesystemuser;
+package io.ubik.user;
 
 import com.google.gson.annotations.SerializedName;
 
 /**
- * A user of the phone system: a person of your organization, with the login
+ * A user: a person of your organization, with the login
  * account they may have.
  */
 public final class GetUserResponse {

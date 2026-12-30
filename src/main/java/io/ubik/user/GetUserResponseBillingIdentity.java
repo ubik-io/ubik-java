@@ -13,11 +13,11 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package io.ubik.phonesystemuser;
+package io.ubik.user;
 
 import com.google.gson.annotations.SerializedName;
 
-/** The billing identity a phone system user's costs go to. */
+/** The billing identity a user's costs go to. */
 public final class GetUserResponseBillingIdentity {
 
   @SerializedName("id")

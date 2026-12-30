@@ -24,23 +24,23 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import io.ubik.cdr.Operator;
 import io.ubik.internal.Json;
-import io.ubik.phonesystemuser.GetUserResponse;
-import io.ubik.phonesystemuser.ListUserRequest;
-import io.ubik.phonesystemuser.ListUserResponse;
-import io.ubik.phonesystemuser.UserSortField;
+import io.ubik.user.GetUserResponse;
+import io.ubik.user.ListUserRequest;
+import io.ubik.user.ListUserResponse;
+import io.ubik.user.UserSortField;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-/** client.phoneSystemUsers() against the public phone system users OpenAPI file. */
-class PhoneSystemUsersTest {
+/** client.users() against the public users OpenAPI file. */
+class UsersTest {
 
   private static final String SEARCH = "/api/v1/user/search";
   private static final String LIST = "/api/v1/user/list";
   private static final String ONE = "/api/v1/user/{user_id}";
-  private static final PublicOpenAPI FILE = PublicOpenAPI.PHONE_SYSTEM_USER;
+  private static final PublicOpenAPI FILE = PublicOpenAPI.USER;
 
   private StubServer server;
   private UBIK client;
@@ -76,7 +76,7 @@ class PhoneSystemUsersTest {
     String example = example("GET", SEARCH);
     server.route(SEARCH, 200, "text/plain", example);
 
-    ListUserResponse found = client.phoneSystemUsers().search(" Julie ");
+    ListUserResponse found = client.users().search(" Julie ");
 
     StubServer.Request sent = server.requests(SEARCH).get(0);
     assertEquals("GET", sent.method);
@@ -89,16 +89,16 @@ class PhoneSystemUsersTest {
   @Test
   void searchRefusesBeforeSendingAQTheAPIWouldFindEmpty() {
     for (String q : new String[] {"", " ", "\u0007\t", "\u0085 "}) {
-      assertThrows(IllegalArgumentException.class, () -> client.phoneSystemUsers().search(q), "q=" + q);
+      assertThrows(IllegalArgumentException.class, () -> client.users().search(q), "q=" + q);
     }
-    assertThrows(NullPointerException.class, () -> client.phoneSystemUsers().search(null));
+    assertThrows(NullPointerException.class, () -> client.users().search(null));
     assertEquals(0, server.requests().size());
   }
 
   @Test
   void aRefusalKeepsItsStatusAndText() {
     server.route(SEARCH, 400, "text/plain", "field q cannot be empty");
-    UBIKException e = assertThrows(UBIKException.class, () -> client.phoneSystemUsers().search("a"));
+    UBIKException e = assertThrows(UBIKException.class, () -> client.users().search("a"));
     assertEquals(400, e.getStatusCode());
     assertEquals("HTTP 400: field q cannot be empty", e.getMessage());
   }
@@ -108,7 +108,7 @@ class PhoneSystemUsersTest {
     String example = example("POST", LIST);
     server.route(LIST, 200, "text/plain", example);
 
-    Page<GetUserResponse> page = client.phoneSystemUsers().list();
+    Page<GetUserResponse> page = client.users().list();
 
     StubServer.Request sent = server.requests(LIST).get(0);
     FILE.assertValidRequest("POST", sent.path, null, sent.contentType, sent.body);
@@ -127,7 +127,7 @@ class PhoneSystemUsersTest {
   @Test
   void aUserWithoutALoginAccountOrABillingIdentityHasNull() {
     server.route(LIST, 200, "text/plain", example("POST", LIST));
-    GetUserResponse user = client.phoneSystemUsers().list().getData().get(1);
+    GetUserResponse user = client.users().list().getData().get(1);
     assertEquals("Marc Tremblay", user.getFullname());
     assertEquals("", user.getAuthUserEmail());
     assertNull(user.getAuthUser());
@@ -137,7 +137,7 @@ class PhoneSystemUsersTest {
   @Test
   void listSendsEachFilterTheOrderAndThePage() {
     server.route(LIST, 200, "text/plain", "{\"data\":[],\"total\":0}");
-    client.phoneSystemUsers().list(
+    client.users().list(
         ListUserRequest.newBuilder()
             .setId(Operator.EQUAL, "id-1", "id-2")
             .setFullname(Operator.NOT_EQUAL, "Julie Gagnon")
@@ -182,7 +182,7 @@ class PhoneSystemUsersTest {
     server.route(LIST, 200, "text/plain", "{\"data\":[{\"id\":\"c\"}],\"total\":3}");
     List<String> ids = new ArrayList<>();
     for (GetUserResponse user :
-        client.phoneSystemUsers()
+        client.users()
             .list(ListUserRequest.newBuilder().setNbPerPage(2).build())
             .iterateAll()) {
       ids.add(user.getId());
@@ -196,7 +196,7 @@ class PhoneSystemUsersTest {
     String example = example("GET", ONE);
     server.route("/api/v1/user/user-1", 200, "text/plain", example);
 
-    GetUserResponse user = client.phoneSystemUsers().get("user-1");
+    GetUserResponse user = client.users().get("user-1");
 
     StubServer.Request sent = server.requests("/api/v1/user/user-1").get(0);
     FILE.assertValidRequest("GET", sent.path, sent.query, null, null);
@@ -208,15 +208,15 @@ class PhoneSystemUsersTest {
   @Test
   void aUserThatDoesNotExistIsANotFoundException() {
     server.route("/api/v1/user/gone", 404, "text/plain", "");
-    assertThrows(NotFoundException.class, () -> client.phoneSystemUsers().get("gone"));
+    assertThrows(NotFoundException.class, () -> client.users().get("gone"));
   }
 
   @Test
   void anIdThatIsNotOnePathSegmentIsRefusedBeforeSending() {
     for (String id : new String[] {"", ".", ".."}) {
-      assertThrows(IllegalArgumentException.class, () -> client.phoneSystemUsers().get(id), id);
+      assertThrows(IllegalArgumentException.class, () -> client.users().get(id), id);
     }
-    assertThrows(NullPointerException.class, () -> client.phoneSystemUsers().list(null));
+    assertThrows(NullPointerException.class, () -> client.users().list(null));
     assertEquals(0, server.requests().size());
   }
 }

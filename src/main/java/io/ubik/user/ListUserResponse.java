@@ -13,13 +13,13 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package io.ubik.phonesystemuser;
+package io.ubik.user;
 
 import com.google.gson.annotations.SerializedName;
 import java.util.Collections;
 import java.util.List;
 
-/** A page of phone system users, or the first matches of a search. */
+/** A page of users, or the first matches of a search. */
 public final class ListUserResponse {
 
   @SerializedName("data")

@@ -13,9 +13,9 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package io.ubik.user;
+package io.ubik.loginaccount;
 
-/** A field {@link ListUserRequest} can sort the users by. */
+/** A field {@link ListUserRequest} can sort the login accounts by. */
 public enum UserSortField {
   /** The email (the default). */
   EMAIL("email"),

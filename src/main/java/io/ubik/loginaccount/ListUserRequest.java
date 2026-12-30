@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package io.ubik.user;
+package io.ubik.loginaccount;
 
 import com.google.gson.JsonObject;
 import io.ubik.cdr.Operator;
@@ -23,7 +23,7 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * Which users to list, in which order, and how many per page.
+ * Which login accounts to list, in which order, and how many per page.
  *
  * <pre>{@code
  * ListUserRequest request = ListUserRequest.newBuilder()
@@ -33,14 +33,14 @@ import java.util.Objects;
  *     .build();
  * }</pre>
  *
- * <p>Each setter call adds a condition, and a user is listed when they meet
- * every one. The values of one call are alternatives: a user meets the
+ * <p>Each setter call adds a condition, and one is listed when it meets
+ * every one. The values of one call are alternatives: a login account meets the
  * condition when they meet it for any one of them, whatever the operator. So
- * {@link Operator#NOT_EQUAL} with several values matches every user.
+ * {@link Operator#NOT_EQUAL} with several values matches every one.
  */
 public final class ListUserRequest {
 
-  /** The most users per page the API gives. */
+  /** The most login accounts per page the API gives. */
   public static final int MAX_NB_PER_PAGE = 100;
 
   private final List<Condition> conditions;
@@ -57,12 +57,12 @@ public final class ListUserRequest {
     this.page = builder.page;
   }
 
-  /** Starts a new request: every user, by email ascending. */
+  /** Starts a new request: every login account, by email ascending. */
   public static Builder newBuilder() {
     return new Builder();
   }
 
-  /** The field the users are sorted by. */
+  /** The field the login accounts are sorted by. */
   public UserSortField getSortField() {
     return sortField;
   }
@@ -72,7 +72,7 @@ public final class ListUserRequest {
     return isAscending;
   }
 
-  /** Users per page. */
+  /** Login accounts per page. */
   public int getNbPerPage() {
     return nbPerPage;
   }
@@ -117,26 +117,26 @@ public final class ListUserRequest {
     private Builder() {}
 
     /**
-     * Keeps the users whose email compares to one of these values. The API
+     * Keeps the login accounts whose email compares to one of these values. The API
      * compares emails exactly and keeps them in lowercase: give the values in
-     * lowercase. With NOT_EQUAL, several values match every user.
+     * lowercase. With NOT_EQUAL, several values match every one.
      */
     public Builder setEmail(Operator operator, String email, String... moreEmails) {
       return addText("email", operator, email, moreEmails, "email");
     }
 
     /**
-     * Keeps the users whose name compares to one of these values. With
-     * NOT_EQUAL, several values match every user.
+     * Keeps the login accounts whose name compares to one of these values. With
+     * NOT_EQUAL, several values match every one.
      */
     public Builder setFullname(Operator operator, String fullname, String... moreFullnames) {
       return addText("fullname", operator, fullname, moreFullnames, "fullname");
     }
 
     /**
-     * Keeps the users whose last sign-in or session refresh compares to one of
-     * these times, in Unix milliseconds (0 for a user who never signed in).
-     * With NOT_EQUAL, several values match every user.
+     * Keeps the login accounts whose last sign-in or session refresh compares to one of
+     * these times, in Unix milliseconds (0 for one that never signed in).
+     * With NOT_EQUAL, several values match every one.
      */
     public Builder setLastActivityTimestampMilli(
         Operator operator, long lastActivityTimestampMilli, long... moreLastActivityTimestampMilli) {
@@ -158,7 +158,7 @@ public final class ListUserRequest {
       return this;
     }
 
-    /** Users per page, from 1 to {@value ListUserRequest#MAX_NB_PER_PAGE} (the default). */
+    /** Login accounts per page, from 1 to {@value ListUserRequest#MAX_NB_PER_PAGE} (the default). */
     public Builder setNbPerPage(int nbPerPage) {
       if (nbPerPage < 1 || nbPerPage > MAX_NB_PER_PAGE) {
         throw new IllegalArgumentException("nbPerPage must be between 1 and " + MAX_NB_PER_PAGE);

@@ -21,12 +21,12 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import com.google.gson.annotations.SerializedName;
 import io.swagger.v3.oas.models.media.Schema;
 import io.ubik.cdr.Operator;
-import io.ubik.phonesystemuser.GetUserResponse;
-import io.ubik.phonesystemuser.GetUserResponseAuthUser;
-import io.ubik.phonesystemuser.GetUserResponseBillingIdentity;
-import io.ubik.phonesystemuser.ListUserRequest;
-import io.ubik.phonesystemuser.ListUserResponse;
-import io.ubik.phonesystemuser.UserSortField;
+import io.ubik.user.GetUserResponse;
+import io.ubik.user.GetUserResponseAuthUser;
+import io.ubik.user.GetUserResponseBillingIdentity;
+import io.ubik.user.ListUserRequest;
+import io.ubik.user.ListUserResponse;
+import io.ubik.user.UserSortField;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -36,10 +36,10 @@ import java.util.TreeSet;
 import org.junit.jupiter.api.Test;
 
 /**
- * Each phone system user model holds exactly the fields of its schema in the
- * public phone system users OpenAPI file, and each enum exactly its values.
+ * Each user model holds exactly the fields of its schema in the
+ * public users OpenAPI file, and each enum exactly its values.
  */
-class PhoneSystemUserModelContractTest {
+class UserModelContractTest {
 
   @Test
   void eachModelHasExactlyItsSchemaFields() {
@@ -48,12 +48,12 @@ class PhoneSystemUserModelContractTest {
     user.put("GetUserResponse", GetUserResponse.class);
     user.put("GetUserResponseAuthUser", GetUserResponseAuthUser.class);
     user.put("GetUserResponseBillingIdentity", GetUserResponseBillingIdentity.class);
-    assertModels(PublicOpenAPI.PHONE_SYSTEM_USER, user);
+    assertModels(PublicOpenAPI.USER, user);
   }
 
   @Test
   void eachEnumHasExactlyItsSchemaValues() {
-    Map<String, Schema> schemas = PublicOpenAPI.PHONE_SYSTEM_USER.model().getComponents().getSchemas();
+    Map<String, Schema> schemas = PublicOpenAPI.USER.model().getComponents().getSchemas();
     assertEnum(Operator.class, values(property(schemas, "Operation", "operator").getEnum()));
     // The sort also accepts "", which sorts by fullname: the library sends fullname.
     List<String> sort = values(property(schemas, "Sort", "field_name").getEnum());

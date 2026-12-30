@@ -13,13 +13,13 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package io.ubik.user;
+package io.ubik.loginaccount;
 
 import com.google.gson.annotations.SerializedName;
 import java.util.Collections;
 import java.util.List;
 
-/** The users {@link Users#search(String)} found: the first 100 matches, best first. */
+/** The login accounts {@link LoginAccounts#search(String)} found: the first 100 matches, best first. */
 public final class ListUserResponse {
 
   @SerializedName("data")
@@ -30,14 +30,14 @@ public final class ListUserResponse {
   private ListUserResponse() {}
 
   /**
-   * The users found, best first.
+   * The login accounts found, best first.
    */
   public List<GetUserResponse> getData() {
     return data == null ? Collections.emptyList() : Collections.unmodifiableList(data);
   }
 
   /**
-   * How many users match in all.
+   * How many login accounts match in all.
    */
   public long getTotal() {
     return total;
