@@ -292,8 +292,9 @@ class SubscriptionsTest {
     BlockingQueue<Status> statuses = new LinkedBlockingQueue<>();
     try (Subscription subscription =
         client.storage().subscribe(FILE_ID, update -> {
-          statuses.add(update.getFile().getStatus());
+          // The thread first: the status wakes the test, which then reads the threads.
           recorder.threads.add(Thread.currentThread());
+          statuses.add(update.getFile().getStatus());
           throw new IllegalStateException("a bug in the caller's code");
         })) {
       WsServer.Peer peer = server.nextPeer(PATH, WAIT);
