@@ -132,6 +132,13 @@ public final class ListPhoneNumberRequest {
       return addText("description", operator, description, moreDescriptions, "description");
     }
 
+    /** Keeps the phone numbers whose billing identity's id compares to one of these values: an empty value with EQUAL finds those without one. With NOT_EQUAL, several values match every phone number. */
+    public Builder setBillingIdentityId(
+        Operator operator, String billingIdentityId, String... moreBillingIdentityIds) {
+      return addText(
+          "billing_identity_id", operator, billingIdentityId, moreBillingIdentityIds, "billingIdentityId");
+    }
+
     /** Keeps the phone numbers added at a time that compares to one of these, in Unix milliseconds. With NOT_EQUAL, several values match every phone number. */
     public Builder setCreationTimestampMilli(
         Operator operator, long creationTimestampMilli, long... moreCreationTimestampMilli) {

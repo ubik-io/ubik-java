@@ -28,7 +28,9 @@ public enum PhoneNumberSortField {
   /** The status. */
   STATUS("status"),
   /** The type. */
-  TYPE("type");
+  TYPE("type"),
+  /** The billing identity's id. */
+  BILLING_IDENTITY_ID("billing_identity_id");
 
   private final String value;
 

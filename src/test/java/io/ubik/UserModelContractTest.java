@@ -21,15 +21,11 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import com.google.gson.annotations.SerializedName;
 import io.swagger.v3.oas.models.media.Schema;
 import io.ubik.cdr.Operator;
-import io.ubik.org.Activation;
-import io.ubik.org.Address;
-import io.ubik.org.GetOrgResponse;
 import io.ubik.user.GetUserResponse;
+import io.ubik.user.GetUserResponseAuthUser;
+import io.ubik.user.GetUserResponseBillingIdentity;
 import io.ubik.user.ListUserRequest;
 import io.ubik.user.ListUserResponse;
-import io.ubik.user.MfaConfig;
-import io.ubik.user.MfaMethod;
-import io.ubik.user.PictureSource;
 import io.ubik.user.UserSortField;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
@@ -40,44 +36,38 @@ import java.util.TreeSet;
 import org.junit.jupiter.api.Test;
 
 /**
- * Each organization and user model holds exactly the fields of its schema in
- * the public organization and authentication OpenAPI files, and each enum
- * exactly its values.
+ * Each user model holds exactly the fields of its schema in the
+ * public users OpenAPI file, and each enum exactly its values.
  */
-class OrgUserModelContractTest {
+class UserModelContractTest {
 
   @Test
   void eachModelHasExactlyItsSchemaFields() {
-    Map<String, Class<?>> org = new LinkedHashMap<>();
-    org.put("GetOrgResponse", GetOrgResponse.class);
-    org.put("Address", Address.class);
-    assertModels(PublicOpenAPI.ORG, org);
     Map<String, Class<?>> user = new LinkedHashMap<>();
-    user.put("GetUserResponse", GetUserResponse.class);
     user.put("ListUserResponse", ListUserResponse.class);
-    user.put("MFAConfig", MfaConfig.class);
-    assertModels(PublicOpenAPI.AUTH, user);
+    user.put("GetUserResponse", GetUserResponse.class);
+    user.put("GetUserResponseAuthUser", GetUserResponseAuthUser.class);
+    user.put("GetUserResponseBillingIdentity", GetUserResponseBillingIdentity.class);
+    assertModels(PublicOpenAPI.USER, user);
   }
 
   @Test
   void eachEnumHasExactlyItsSchemaValues() {
-    Map<String, Schema> org = PublicOpenAPI.ORG.model().getComponents().getSchemas();
-    assertEnum(Activation.class, values(org.get("Activation").getEnum()));
-    Map<String, Schema> auth = PublicOpenAPI.AUTH.model().getComponents().getSchemas();
-    assertEnum(MfaMethod.class, values(property(auth, "MFAConfig", "method").getEnum()));
-    assertEnum(PictureSource.class, values(property(auth, "GetUserResponse", "picture_source").getEnum()));
-    assertEnum(Operator.class, values(property(auth, "Operation", "operator").getEnum()));
-    // The sort also accepts "", which sorts by email: the library sends email.
-    List<String> sort = values(property(auth, "Sort", "field_name").getEnum());
+    Map<String, Schema> schemas = PublicOpenAPI.USER.model().getComponents().getSchemas();
+    assertEnum(Operator.class, values(property(schemas, "Operation", "operator").getEnum()));
+    // The sort also accepts "", which sorts by fullname: the library sends fullname.
+    List<String> sort = values(property(schemas, "Sort", "field_name").getEnum());
     assertEquals(true, sort.remove(""));
     assertEnum(UserSortField.class, sort);
     // Every field the list filters on has its setter in ListUserRequest: one call of each setter
     // sends exactly the yaml's filter fields.
     String body =
         ListUserRequest.newBuilder()
-            .setEmail(Operator.EQUAL, "a@example.com")
+            .setId(Operator.EQUAL, "id-1")
             .setFullname(Operator.EQUAL, "A")
-            .setLastActivityTimestampMilli(Operator.EQUAL, 0L)
+            .setAuthUserEmail(Operator.EQUAL, "a@example.com")
+            .setBillingIdentityId(Operator.EQUAL, "")
+            .setCreationTimestampMilli(Operator.EQUAL, 0L)
             .build()
             .toJson("org", 1);
     TreeSet<String> sent = new TreeSet<>();
@@ -87,8 +77,8 @@ class OrgUserModelContractTest {
             .getAsJsonArray("operation_list")) {
       sent.add(operation.getAsJsonObject().get("field_name").getAsString());
     }
-    assertEquals(new TreeSet<>(values(property(auth, "Operation", "field_name").getEnum())), sent);
-    assertEquals(3, filterSetterCount(), "one filter setter per field");
+    assertEquals(new TreeSet<>(values(property(schemas, "Operation", "field_name").getEnum())), sent);
+    assertEquals(5, filterSetterCount(), "one filter setter per field");
   }
 
   private static void assertModels(PublicOpenAPI file, Map<String, Class<?>> models) {

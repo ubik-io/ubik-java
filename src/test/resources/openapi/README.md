@@ -20,6 +20,7 @@ Copies of the OpenAPI files the developer site publishes (<https://ubik.io/en/de
 | organization.yaml | UBIK API organization | <https://ubik.io/developers/openapi/organization.yaml> |
 | phone-numbers.yaml | UBIK API phone numbers | <https://ubik.io/developers/openapi/phone-numbers.yaml> |
 | phones.yaml | UBIK API phones | <https://ubik.io/developers/openapi/phones.yaml> |
+| users.yaml | UBIK API users (the login accounts are in authentication.yaml) | <https://ubik.io/developers/openapi/users.yaml> |
 | virtual-receptionists.yaml | UBIK API virtual receptionists | <https://ubik.io/developers/openapi/virtual-receptionists.yaml> |
 | webhooks.yaml | UBIK webhooks | <https://ubik.io/developers/openapi/webhooks.yaml> |
 

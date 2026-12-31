@@ -27,21 +27,24 @@ import java.util.Objects;
  *
  * <pre>{@code
  * ListUserRequest request = ListUserRequest.newBuilder()
- *     .setFullname(Operator.GREATER_OR_EQUAL, "M")
- *     .setLastActivityTimestampMilli(Operator.GREATER, since)
- *     .setSort(UserSortField.LAST_ACTIVITY_TIMESTAMP_MILLI, false)
+ *     .setBillingIdentityId(Operator.EQUAL, billingIdentityId)
+ *     .setSort(UserSortField.CREATION_TIMESTAMP_MILLI, false)
  *     .build();
  * }</pre>
  *
- * <p>Each setter call adds a condition, and a user is listed when they meet
- * every one. The values of one call are alternatives: a user meets the
- * condition when they meet it for any one of them, whatever the operator. So
- * {@link Operator#NOT_EQUAL} with several values matches every user.
+ * <p>Each setter call adds a condition, and a user is listed
+ * when it meets every one. The values of one call are alternatives: a user
+ * meets the condition when it meets it for any one of them, whatever
+ * the operator. So {@link Operator#NOT_EQUAL} with several values matches
+ * every user.
  */
 public final class ListUserRequest {
 
   /** The most users per page the API gives. */
   public static final int MAX_NB_PER_PAGE = 100;
+
+  /** The users per page when not set. */
+  public static final int DEFAULT_NB_PER_PAGE = 100;
 
   private final List<Condition> conditions;
   private final UserSortField sortField;
@@ -57,7 +60,7 @@ public final class ListUserRequest {
     this.page = builder.page;
   }
 
-  /** Starts a new request: every user, by email ascending. */
+  /** Starts a new request: every user, by name ascending. */
   public static Builder newBuilder() {
     return new Builder();
   }
@@ -109,56 +112,51 @@ public final class ListUserRequest {
   /** Builds a {@link ListUserRequest}. */
   public static final class Builder {
     private final List<Condition> conditions = new ArrayList<>();
-    private UserSortField sortField = UserSortField.EMAIL;
+    private UserSortField sortField = UserSortField.FULLNAME;
     private boolean isAscending = true;
-    private int nbPerPage = MAX_NB_PER_PAGE;
+    private int nbPerPage = DEFAULT_NB_PER_PAGE;
     private int page = 1;
 
     private Builder() {}
 
-    /**
-     * Keeps the users whose email compares to one of these values. The API
-     * compares emails exactly and keeps them in lowercase: give the values in
-     * lowercase. With NOT_EQUAL, several values match every user.
-     */
-    public Builder setEmail(Operator operator, String email, String... moreEmails) {
-      return addText("email", operator, email, moreEmails, "email");
+    /** Keeps the users whose id compares to one of these values. With NOT_EQUAL, several values match every user. */
+    public Builder setId(Operator operator, String id, String... moreIds) {
+      return addText("id", operator, id, moreIds, "id");
     }
 
-    /**
-     * Keeps the users whose name compares to one of these values. With
-     * NOT_EQUAL, several values match every user.
-     */
+    /** Keeps the users whose name compares to one of these values. With NOT_EQUAL, several values match every user. */
     public Builder setFullname(Operator operator, String fullname, String... moreFullnames) {
       return addText("fullname", operator, fullname, moreFullnames, "fullname");
     }
 
-    /**
-     * Keeps the users whose last sign-in or session refresh compares to one of
-     * these times, in Unix milliseconds (0 for a user who never signed in).
-     * With NOT_EQUAL, several values match every user.
-     */
-    public Builder setLastActivityTimestampMilli(
-        Operator operator, long lastActivityTimestampMilli, long... moreLastActivityTimestampMilli) {
-      Objects.requireNonNull(operator, "operator");
-      Objects.requireNonNull(moreLastActivityTimestampMilli, "moreLastActivityTimestampMilli");
-      List<String> values = new ArrayList<>();
-      values.add(Long.toString(lastActivityTimestampMilli));
-      for (long value : moreLastActivityTimestampMilli) {
-        values.add(Long.toString(value));
-      }
-      conditions.add(new Condition("last_activity_timestamp_milli", operator, values));
-      return this;
+    /** Keeps the users whose login account's email compares to one of these values. An empty value finds the users without one. With NOT_EQUAL, several values match every user. */
+    public Builder setAuthUserEmail(Operator operator, String authUserEmail, String... moreAuthUserEmails) {
+      return addText("auth_user_email", operator, authUserEmail, moreAuthUserEmails, "authUserEmail");
     }
 
-    /** The order: by this field, ascending when isAscending is true. By email ascending by default. */
+    /** Keeps the users whose billing identity's id compares to one of these values. An empty value finds the users without one. With NOT_EQUAL, several values match every user. */
+    public Builder setBillingIdentityId(
+        Operator operator, String billingIdentityId, String... moreBillingIdentityIds) {
+      return addText(
+          "billing_identity_id", operator, billingIdentityId, moreBillingIdentityIds, "billingIdentityId");
+    }
+
+    /** Keeps the users added at a time that compares to one of these, in Unix milliseconds. With NOT_EQUAL, several values match every user. */
+    public Builder setCreationTimestampMilli(
+        Operator operator, long creationTimestampMilli, long... moreCreationTimestampMilli) {
+      return addLong(
+          "creation_timestamp_milli", operator, creationTimestampMilli, moreCreationTimestampMilli,
+          "moreCreationTimestampMilli");
+    }
+
+    /** The order: by this field, ascending when isAscending is true. By name ascending by default. */
     public Builder setSort(UserSortField field, boolean isAscending) {
       this.sortField = Objects.requireNonNull(field, "field");
       this.isAscending = isAscending;
       return this;
     }
 
-    /** Users per page, from 1 to {@value ListUserRequest#MAX_NB_PER_PAGE} (the default). */
+    /** Users per page, from 1 to {@value ListUserRequest#MAX_NB_PER_PAGE}; {@value ListUserRequest#DEFAULT_NB_PER_PAGE} by default. */
     public Builder setNbPerPage(int nbPerPage) {
       if (nbPerPage < 1 || nbPerPage > MAX_NB_PER_PAGE) {
         throw new IllegalArgumentException("nbPerPage must be between 1 and " + MAX_NB_PER_PAGE);
@@ -179,6 +177,18 @@ public final class ListUserRequest {
     /** Builds the request. */
     public ListUserRequest build() {
       return new ListUserRequest(this);
+    }
+
+    private Builder addLong(String fieldName, Operator operator, long first, long[] more, String name) {
+      Objects.requireNonNull(operator, "operator");
+      Objects.requireNonNull(more, name);
+      List<String> values = new ArrayList<>();
+      values.add(Long.toString(first));
+      for (long value : more) {
+        values.add(Long.toString(value));
+      }
+      conditions.add(new Condition(fieldName, operator, values));
+      return this;
     }
 
     private Builder addText(

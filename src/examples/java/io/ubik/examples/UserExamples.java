@@ -17,7 +17,9 @@
 package io.ubik.examples;
 
 import io.ubik.UBIK;
+import io.ubik.cdr.Operator;
 import io.ubik.user.GetUserResponse;
+import io.ubik.user.ListUserRequest;
 import io.ubik.user.ListUserResponse;
 
 /** The users, for the reference pages. */
@@ -27,29 +29,33 @@ public final class UserExamples {
 
   public static ListUserResponse search(UBIK client) {
     // [START user-search]
-    // As typed in a search box: the first 100 matches, best first.
-    ListUserResponse found = client.users().search("julie");
+    ListUserResponse found = client.users().search("Julie");
     for (GetUserResponse user : found.getData()) {
-      System.out.println(user.getEmail() + " " + user.getFullname());
+      System.out.println(user.getId() + " " + user.getFullname());
     }
     // [END user-search]
     return found;
   }
 
-  public static void list(UBIK client) {
+  public static void list(UBIK client, String billingIdentityId) {
     // [START user-list]
-    // Every user, by email; the pages are fetched as you go.
-    for (GetUserResponse user : client.users().list().iterateAll()) {
-      System.out.println(user.getEmail() + " " + user.getFullname());
+    // The users of one billing identity, by name; the pages are fetched as you go.
+    ListUserRequest ofIdentity = ListUserRequest.newBuilder()
+        .setBillingIdentityId(Operator.EQUAL, billingIdentityId)
+        .build();
+    for (GetUserResponse user : client.users().list(ofIdentity).iterateAll()) {
+      System.out.println(user.getId() + " " + user.getFullname());
     }
     // [END user-list]
   }
 
-  public static GetUserResponse get(UBIK client) {
+  public static GetUserResponse get(UBIK client, String userId) {
     // [START user-get]
-    // By email: its case doesn't matter.
-    GetUserResponse user = client.users().get("julie@example.com");
-    System.out.println(user.getFullname() + ": " + user.getScopeList());
+    GetUserResponse user = client.users().get(userId);
+    // null when the user's costs aren't categorized.
+    if (user.getBillingIdentity() != null) {
+      System.out.println(user.getFullname() + " " + user.getBillingIdentity().getName());
+    }
     // [END user-get]
     return user;
   }

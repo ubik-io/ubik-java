@@ -52,7 +52,8 @@ class InvoiceModelContractTest {
   void eachModelHasExactlyItsSchemaFields() {
     for (String name :
         new String[] {
-          "CustomerListInvoiceResponse", "InvoiceSummary", "InvoiceResponse", "CustomerLineItemResponse",
+          "CustomerListInvoiceResponse", "InvoiceSummary", "InvoiceResponse", "InvoiceBillingIdentityResponse",
+          "CustomerLineItemResponse",
           "CustomerTaxResponse", "DocumentResponse", "DocumentDownload", "CurrentPeriod", "PeriodDay",
           "PeriodChange", "PeriodFax", "BillingSchedule", "CostHistoryResponse", "CostPeriod", "Rate",
           "RecurringRate", "PerUnitRate", "MeteredRate"

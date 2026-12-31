@@ -16,7 +16,9 @@
 
 package io.ubik.examples;
 
+import io.ubik.Page;
 import io.ubik.UBIK;
+import io.ubik.org.BillingIdentity;
 import io.ubik.org.GetOrgResponse;
 
 /** The organization, for the reference pages. */
@@ -31,5 +33,24 @@ public final class OrgExamples {
     System.out.println(org.getName() + " " + org.getActivation());
     // [END org-get]
     return org;
+  }
+
+  public static Page<BillingIdentity> listBillingIdentities(UBIK client) {
+    // [START billing-identity-list]
+    // Every billing identity, by name.
+    Page<BillingIdentity> identities = client.billingIdentities().list();
+    for (BillingIdentity identity : identities.iterateAll()) {
+      System.out.println(identity.getId() + " " + identity.getName());
+    }
+    // [END billing-identity-list]
+    return identities;
+  }
+
+  public static BillingIdentity getBillingIdentity(UBIK client, String billingIdentityId) {
+    // [START billing-identity-get]
+    BillingIdentity identity = client.billingIdentities().get(billingIdentityId);
+    System.out.println(identity.getName());
+    // [END billing-identity-get]
+    return identity;
   }
 }

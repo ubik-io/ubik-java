@@ -20,7 +20,11 @@ package io.ubik.invoice;
 public enum InvoiceTaxBasis {
   /** The rate (in hundred-thousandths) of the amount taxed. */
   PERCENTAGE("PERCENTAGE"),
-  /** A fee per unit times the quantity (a 9-1-1 fee per phone number). */
+  /**
+   * A fee per unit times the quantity (a 9-1-1 fee per phone number). In a billing identity's part,
+   * the amount is its share: less than the fee times the quantity when a phone number changed
+   * billing identity during the period.
+   */
   PER_UNIT("PER_UNIT"),
   /** A value this library doesn't know yet. */
   UNRECOGNIZED(null);
