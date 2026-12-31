@@ -173,7 +173,7 @@ public final class Message {
   }
 
   /**
-   * For CALL_EVENT, the users, phones and extensions the step names, with their names and
+   * For CALL_EVENT, the users, phones, extensions and IVRs the step names, with their names and
    * pictures as they are now; empty for other messages.
    */
   public List<ResourceRef> getResourceList() {

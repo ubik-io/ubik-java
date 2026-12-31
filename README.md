@@ -527,7 +527,7 @@ Subscription subscription = client.callConversations().subscribe(callConversatio
 subscription.close();
 ```
 
-Reading and following need the right "Call history: Read". A page of messages leads only to older ones: for new messages, list again or subscribe. To go on later from where you stopped, keep `getNextCursor()` and pass it to `listMessages(id, cursor)`. Each message type fills its payload with its own fields; every message UBIK writes carries a `message_key`: show one message per key. Writing messages, marking them read, reacting and inviting need a person signed in to a UBIK app, which this library can't do yet.
+Reading and following need the right "Call history: Read". A page of messages leads only to older ones: for new messages, list again or subscribe. To go on later from where you stopped, keep `getNextCursor()` and pass it to `listMessages(id, cursor)`. Each message type fills its payload with its own fields; every message UBIK writes carries a `message_key`: show one message per key. A step of the call (`CALL_EVENT`) names its users, phones, extensions and IVRs in `getResourceList()`: read the one of its type, such as `getIvr()`, null when it was deleted or you can't read it. Writing messages, marking them read, reacting and inviting need a person signed in to a UBIK app, which this library can't do yet.
 
 ### Fax
 

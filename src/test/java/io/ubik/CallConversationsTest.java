@@ -271,7 +271,9 @@ class CallConversationsTest {
             + "{\"id\":\"m1\",\"message_type\":\"CALL_EVENT\",\"payload\":null,\"cdr_id\":null,\"resource_list\":["
             + "{\"resource_type\":\"EXTENSION\",\"resource_id\":\"e-1\",\"extension\":{\"id\":\"e-1\",\"number\":201,\"description\":\"Ventes\"},\"phone\":null,\"user\":null},"
             + "{\"resource_type\":\"PHONE\",\"resource_id\":\"p-1\",\"phone\":{\"id\":\"p-1\",\"description\":\"Accueil\",\"user\":{\"id\":\"u-1\",\"fullname\":\"Julie\",\"picture_url\":\"\"}}},"
-            + "{\"resource_type\":\"USER\",\"resource_id\":\"u-2\",\"user\":null}]},"
+            + "{\"resource_type\":\"USER\",\"resource_id\":\"u-2\",\"user\":null},"
+            + "{\"resource_type\":\"IVR\",\"resource_id\":\"i-1\",\"extension\":null,\"phone\":null,\"user\":null,\"ivr\":{\"id\":\"i-1\",\"description\":\"Menu principal\"}},"
+            + "{\"resource_type\":\"IVR\",\"resource_id\":\"i-2\",\"extension\":null,\"phone\":null,\"user\":null,\"ivr\":null}]},"
             + "{\"id\":\"m0\",\"message_type\":\"CALL_RECORDING\",\"payload\":{\"recording_session_id\":\"rs-1\"},\"cdr_id\":\"cdr-9\"}"
             + "],\"next_cursor\":\"\",\"read_status_list\":[]}");
 
@@ -305,6 +307,13 @@ class CallConversationsTest {
     assertEquals("Julie", refs.get(1).getPhone().getUser().getFullname());
     assertEquals(ResourceType.USER, refs.get(2).getResourceType());
     assertNull(refs.get(2).getUser(), "a user that can't be read is null");
+    assertNull(refs.get(2).getIvr());
+    assertEquals(ResourceType.IVR, refs.get(3).getResourceType());
+    assertEquals("i-1", refs.get(3).getIvr().getId());
+    assertEquals("Menu principal", refs.get(3).getIvr().getDescription());
+    assertNull(refs.get(3).getExtension());
+    assertEquals(ResourceType.IVR, refs.get(4).getResourceType());
+    assertNull(refs.get(4).getIvr(), "an IVR that can't be read is null");
 
     assertEquals("cdr-9", messages.get(3).getCdrId());
     assertEquals("rs-1", messages.get(3).getPayload().get("recording_session_id"));
