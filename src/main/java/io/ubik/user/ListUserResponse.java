@@ -19,7 +19,7 @@ import com.google.gson.annotations.SerializedName;
 import java.util.Collections;
 import java.util.List;
 
-/** The users {@link Users#search(String)} found: the first 100 matches, best first. */
+/** A page of users, or the first matches of a search. */
 public final class ListUserResponse {
 
   @SerializedName("data")
@@ -30,14 +30,14 @@ public final class ListUserResponse {
   private ListUserResponse() {}
 
   /**
-   * The users found, best first.
+   * The users of this page.
    */
   public List<GetUserResponse> getData() {
     return data == null ? Collections.emptyList() : Collections.unmodifiableList(data);
   }
 
   /**
-   * How many users match in all.
+   * How many users match, all pages together.
    */
   public long getTotal() {
     return total;

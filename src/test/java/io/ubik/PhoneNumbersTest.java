@@ -177,6 +177,7 @@ class PhoneNumbersTest {
             .setCreationTimestampMilli(Operator.LESS, 1765000000000L)
             .setStatus(Operator.EQUAL, PhoneNumberStatus.ACTIVE)
             .setType(Operator.EQUAL, PhoneNumberType.VOICE, PhoneNumberType.FAX)
+            .setBillingIdentityId(Operator.EQUAL, "", "identity-1")
             .setSort(PhoneNumberSortField.CREATION_TIMESTAMP_MILLI, false)
             .setNbPerPage(10)
             .setPage(2)
@@ -192,7 +193,8 @@ class PhoneNumbersTest {
                 + "{\"field_name\":\"description\",\"operator\":\">=\",\"values\":[\"M\"]},"
                 + "{\"field_name\":\"creation_timestamp_milli\",\"operator\":\"<\",\"values\":[\"1765000000000\"]},"
                 + "{\"field_name\":\"status\",\"operator\":\"=\",\"values\":[\"ACTIVE\"]},"
-                + "{\"field_name\":\"type\",\"operator\":\"=\",\"values\":[\"VOICE\",\"FAX\"]}]"),
+                + "{\"field_name\":\"type\",\"operator\":\"=\",\"values\":[\"VOICE\",\"FAX\"]},"
+                + "{\"field_name\":\"billing_identity_id\",\"operator\":\"=\",\"values\":[\"\",\"identity-1\"]}]"),
         query.getAsJsonObject("filter").get("operation_list"));
     assertEquals(
         JsonParser.parseString("{\"field_name\":\"creation_timestamp_milli\",\"is_ascending\":false}"),

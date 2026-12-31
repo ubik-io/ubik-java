@@ -17,12 +17,16 @@ package io.ubik.user;
 
 /** A field {@link ListUserRequest} can sort the users by. */
 public enum UserSortField {
-  /** The email (the default). */
-  EMAIL("email"),
-  /** The name. */
+  /** The id. */
+  ID("id"),
+  /** The name (the default). */
   FULLNAME("fullname"),
-  /** The last sign-in or session refresh. */
-  LAST_ACTIVITY_TIMESTAMP_MILLI("last_activity_timestamp_milli");
+  /** The email of the login account linked to the user. */
+  AUTH_USER_EMAIL("auth_user_email"),
+  /** The id of the user's billing identity. */
+  BILLING_IDENTITY_ID("billing_identity_id"),
+  /** When the user was added. */
+  CREATION_TIMESTAMP_MILLI("creation_timestamp_milli");
 
   private final String value;
 

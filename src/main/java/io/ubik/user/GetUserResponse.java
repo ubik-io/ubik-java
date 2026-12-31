@@ -16,38 +16,48 @@
 package io.ubik.user;
 
 import com.google.gson.annotations.SerializedName;
-import java.util.Collections;
-import java.util.List;
 
-/** A user of your organization. */
+/**
+ * A user: a person of your organization, with the login
+ * account they may have.
+ */
 public final class GetUserResponse {
 
-  @SerializedName("email")
-  private String email;
+  @SerializedName("id")
+  private String id;
+  @SerializedName("org_id")
+  private String orgId;
   @SerializedName("fullname")
   private String fullname;
   @SerializedName("language")
   private String language;
-  @SerializedName("timezone")
-  private String timezone;
-  @SerializedName("scope_list")
-  private List<String> scopeList;
-  @SerializedName("picture_url")
-  private String pictureUrl;
-  @SerializedName("picture_source")
-  private String pictureSource;
-  @SerializedName("last_activity_timestamp_milli")
-  private long lastActivityTimestampMilli;
-  @SerializedName("mfa_config_list")
-  private List<MfaConfig> mfaConfigList;
+  @SerializedName("creation_timestamp_milli")
+  private long creationTimestampMilli;
+  @SerializedName("auth_user_email")
+  private String authUserEmail;
+  @SerializedName("auth_user")
+  private GetUserResponseAuthUser authUser;
+  @SerializedName("call_recording_enabled")
+  private boolean callRecordingEnabled;
+  @SerializedName("call_recording_updated_timestamp_milli")
+  private long callRecordingUpdatedTimestampMilli;
+  @SerializedName("billing_identity")
+  private GetUserResponseBillingIdentity billingIdentity;
 
   private GetUserResponse() {}
 
   /**
-   * The user's email, which identifies them.
+   * The user's id.
    */
-  public String getEmail() {
-    return email;
+  public String getId() {
+    return id;
+  }
+
+  /**
+   * Your organization's id.
+   */
+  public String getOrgId() {
+    return orgId;
   }
 
   /**
@@ -58,58 +68,56 @@ public final class GetUserResponse {
   }
 
   /**
-   * The language of the user's emails and screens, en or fr.
+   * The user's language, en or fr. Always empty in a search's answer.
    */
   public String getLanguage() {
     return language;
   }
 
   /**
-   * The user's time zone, an IANA name such as America/Montreal.
+   * When the user was added, in milliseconds since 1970-01-01 UTC.
    */
-  public String getTimezone() {
-    return timezone;
+  public long getCreationTimestampMilli() {
+    return creationTimestampMilli;
   }
 
   /**
-   * The user's rights in this organization, as scopes (resource:org_id:action). admin:{org_id}:rw is an administrator of the organization.
+   * The email of the login account linked to the user; empty without one.
    */
-  public List<String> getScopeList() {
-    return scopeList == null ? Collections.emptyList() : Collections.unmodifiableList(scopeList);
+  public String getAuthUserEmail() {
+    return authUserEmail;
   }
 
   /**
-   * The address of the user's picture, {@code https://ubik.io/api/v1/auth/picture/{id}}; "" when none. A new picture gets a new address, so an address always shows the same picture and can be kept in a cache.
+   * The login account linked to the user; null when the user has none, or when
+   * it isn't found.
    */
-  public String getPictureUrl() {
-    return pictureUrl;
+  public GetUserResponseAuthUser getAuthUser() {
+    return authUser;
   }
 
   /**
-   * Where the picture comes from: UNSPECIFIED when there is none, UPLOAD when it was uploaded in UBIK, OAUTH2_GOOGLE or OAUTH2_MICROSOFT when it comes from the Google or Microsoft account the user signs in with.
-   *
-   * <p>PictureSource.UNRECOGNIZED for a value this library doesn't know; getPictureSourceValue() gives it.
+   * True while the user has the call recording add-on. Always false in a
+   * search's answer.
    */
-  public PictureSource getPictureSource() {
-    return PictureSource.fromValue(pictureSource);
-  }
-
-  /** The picture's source as the API sent it. */
-  public String getPictureSourceValue() {
-    return pictureSource;
+  public boolean getCallRecordingEnabled() {
+    return callRecordingEnabled;
   }
 
   /**
-   * When the user last signed in or refreshed a session, in Unix milliseconds; 0 if never.
+   * When the call recording add-on was last added or removed, in milliseconds
+   * since 1970-01-01 UTC; 0 until it is first added. Always 0 in a search's
+   * answer.
    */
-  public long getLastActivityTimestampMilli() {
-    return lastActivityTimestampMilli;
+  public long getCallRecordingUpdatedTimestampMilli() {
+    return callRecordingUpdatedTimestampMilli;
   }
 
   /**
-   * The user's sign-in factors.
+   * The billing identity the user's costs go to; null when they aren't
+   * categorized.
    */
-  public List<MfaConfig> getMfaConfigList() {
-    return mfaConfigList == null ? Collections.emptyList() : Collections.unmodifiableList(mfaConfigList);
+  public GetUserResponseBillingIdentity getBillingIdentity() {
+    return billingIdentity;
   }
 }

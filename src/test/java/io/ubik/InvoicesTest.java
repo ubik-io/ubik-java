@@ -389,6 +389,7 @@ class InvoicesTest {
     InvoiceResponse invoice = client.invoices().get("inv-1");
     assertTrue(invoice.getTaxes().isEmpty());
     assertTrue(invoice.getLineItems().isEmpty());
+    assertTrue(invoice.getBillingIdentities().isEmpty());
     assertThrows(UnsupportedOperationException.class, () -> invoice.getTaxes().add(null));
     server.route(LIST, 200, "text/plain", "{\"total\":0}");
     assertTrue(client.invoices().list().getData().isEmpty());
@@ -497,6 +498,19 @@ class InvoicesTest {
     server.route(I1 + "/document", 200, "text/plain", example("GET", DOC, "200"));
     client.invoices().getDocument("inv-1", Language.EN);
     assertEquals(ORG + "&lang=en", sent(I1 + "/document").query);
+  }
+
+  @Test
+  void theDocumentOfOneBillingIdentitySendsItsIdAndAnEmptyOneToo() {
+    for (String[] c : new String[][] {{"identity-1", "identity-1"}, {"", ""}, {"a/b", "a%2Fb"}}) {
+      server.route(I1 + "/document", 200, "text/plain", example("GET", DOC, "200"));
+      client.invoices().getDocument("inv-1", Language.FR, c[0]);
+      List<StubServer.Request> all = server.requests(I1 + "/document");
+      StubServer.Request last = all.get(all.size() - 1);
+      assertEquals(ORG + "&lang=fr&billing_identity_id=" + c[1], last.query);
+    }
+    assertThrows(
+        NullPointerException.class, () -> client.invoices().getDocument("inv-1", Language.FR, null));
   }
 
   @Test
