@@ -19,8 +19,8 @@ package io.ubik.callconversation;
 import com.google.gson.annotations.SerializedName;
 
 /**
- * A user, phone or extension a call's step names. The view of its own type is filled; the
- * other two are null, and so is its own when it can't be read with your rights (deleted, no
+ * A user, phone, extension or IVR a call's step names. The view of its own type is filled; the
+ * others are null, and so is its own when it can't be read with your rights (deleted, no
  * access).
  */
 public final class ResourceRef {
@@ -35,6 +35,8 @@ public final class ResourceRef {
   private PhoneView phone;
   @SerializedName("user")
   private UserView user;
+  @SerializedName("ivr")
+  private IvrView ivr;
 
   private ResourceRef() {}
 
@@ -78,5 +80,12 @@ public final class ResourceRef {
    */
   public UserView getUser() {
     return user;
+  }
+
+  /**
+   * The IVR (virtual receptionist); null unless resource_type is IVR and it can be read.
+   */
+  public IvrView getIvr() {
+    return ivr;
   }
 }
