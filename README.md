@@ -690,7 +690,7 @@ if (event.getType() == WebhookEventType.CDR_ADD) {
 
 A value the API adds later, for example a new disposition or event type, reads as `UNRECOGNIZED`; `getDispositionValue()` gives the value as sent. An empty `""` in answered_by, hangup_by or a recording channel's side reads as `UNSPECIFIED`.
 
-## Upgrading to 0.6.0
+## Upgrading to 0.7.0
 
 `client.users()` was the login accounts people sign in to UBIK with: it is now `client.loginAccounts()`, and its types moved with it, from `io.ubik.user` to `io.ubik.loginaccount`. `client.users()` and `io.ubik.user` are now the [users](#users): the people your phones belong to, by id.
 
