@@ -26,6 +26,7 @@ import io.ubik.contact.Action;
 import io.ubik.contact.ChangeNoticeResourceType;
 import io.ubik.contact.ContactSortField;
 import io.ubik.contact.ListContactRequest;
+import io.ubik.contact.ListSeq;
 import io.ubik.contact.UpdateContactRequest;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
@@ -50,10 +51,30 @@ class ContactModelContractTest {
   @Test
   void eachModelHasExactlyItsSchemaFields() {
     Map<Schema<?>, Class<?>> models = new LinkedHashMap<>();
-    for (String name : new String[] {"Contact", "ListContactResponse", "PhoneNumber", "ChangeNotice"}) {
+    for (String name : new String[] {"Contact", "PhoneNumber", "ChangeNotice"}) {
       models.put(SCHEMAS.get(name), classOf(name));
     }
+    // A search answers ListContactResponse here since before the lists had a seq.
+    models.put(SCHEMAS.get("SearchContactResponse"), classOf("ListContactResponse"));
+    models.put(SCHEMAS.get("ListContactResponse"), classOf("ListContactWithSeqResponse"));
     assertModels(models);
+  }
+
+  /** The file has a SEQ message's data in the message's text only. */
+  @Test
+  void theSeqMessageIsTheOneOnSeqReads() {
+    Schema<?> data = (Schema<?>) SCHEMAS.get("SocketMessage").getProperties().get("data_base64");
+    assertTrue(
+        data.getDescription().contains("SEQ: {\"seq_list\":[{\"resource_type\":\"CONTACT\",\"org_id\":\""),
+        data.getDescription());
+    TreeSet<String> fields = new TreeSet<>();
+    for (Field field : ListSeq.class.getDeclaredFields()) {
+      SerializedName name = field.getAnnotation(SerializedName.class);
+      if (name != null) {
+        fields.add(name.value());
+      }
+    }
+    assertEquals(new TreeSet<>(List.of("resource_type", "org_id", "seq")), fields);
   }
 
   @Test

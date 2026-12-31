@@ -20,7 +20,7 @@ import com.google.gson.annotations.SerializedName;
 import java.util.Collections;
 import java.util.List;
 
-/** A page of contacts. */
+/** The contacts a search found: the first matches. */
 public final class ListContactResponse {
 
   @SerializedName("data")
@@ -31,14 +31,14 @@ public final class ListContactResponse {
   private ListContactResponse() {}
 
   /**
-   * The contacts of this page.
+   * The contacts.
    */
   public List<Contact> getData() {
     return data == null ? Collections.emptyList() : Collections.unmodifiableList(data);
   }
 
   /**
-   * How many contacts match, all pages together.
+   * How many contacts match.
    */
   public long getTotal() {
     return total;
