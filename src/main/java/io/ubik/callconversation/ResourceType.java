@@ -24,6 +24,8 @@ public enum ResourceType {
   PHONE("PHONE"),
   /** An extension. */
   EXTENSION("EXTENSION"),
+  /** An IVR (virtual receptionist). */
+  IVR("IVR"),
   /** A value this library doesn't know yet. */
   UNRECOGNIZED(null);
 
