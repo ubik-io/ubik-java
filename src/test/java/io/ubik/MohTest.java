@@ -27,6 +27,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import io.ubik.cdr.Operator;
 import io.ubik.internal.Json;
+import io.ubik.moh.AddMohRequest;
 import io.ubik.moh.AudioFile;
 import io.ubik.moh.AudioFileType;
 import io.ubik.moh.AudioFileUpdate;
@@ -370,8 +371,20 @@ class MohTest {
 
   @Test
   void addRefusesNullBeforeSending() {
-    assertThrows(NullPointerException.class, () -> client.moh().add(null));
+    assertThrows(NullPointerException.class, () -> client.moh().add((String) null));
     assertEquals(0, server.requests().size());
+  }
+
+  @Test
+  void aMusicOnHoldAddedForAGroupSendsTheGroup() {
+    server.route(ADD, 201, "text/plain", FILE.responseExample("POST", ADD, "201", "application/json", null));
+    client.moh().add(AddMohRequest.newBuilder("Support line").setAuthGroupId("group-1").build());
+    StubServer.Request request = server.requests(ADD).get(0);
+    FILE.assertValidRequest("POST", request.path, null, request.contentType, request.body);
+    assertEquals(
+        JsonParser.parseString(
+            "{\"org_id\":\"" + TestKeys.ORG_ID + "\",\"description\":\"Support line\",\"auth_group_id\":\"group-1\"}"),
+        JsonParser.parseString(request.body));
   }
 
   @Test
@@ -405,6 +418,8 @@ class MohTest {
                     AudioFileUpdate.custom("file-greeting"),
                     AudioFileUpdate.system(SystemAudioFileId.JAZZ),
                     AudioFileUpdate.system("PIANO"))
+                .setOwnerEmails("julie@example.com", "marc@example.com")
+                .setOwnerAuthGroupIds("group-1", "group-2")
                 .build());
 
     StubServer.Request request = server.requests(M1).get(0);
@@ -417,7 +432,8 @@ class MohTest {
                 + "\"audio_file_list\":{\"value\":["
                 + "{\"audio_file\":{\"file_type\":\"CUSTOM\",\"id\":\"file-greeting\"},\"order\":1},"
                 + "{\"audio_file\":{\"file_type\":\"SYSTEM\",\"id\":\"JAZZ\"},\"order\":2},"
-                + "{\"audio_file\":{\"file_type\":\"SYSTEM\",\"id\":\"PIANO\"},\"order\":3}]}}}"),
+                + "{\"audio_file\":{\"file_type\":\"SYSTEM\",\"id\":\"PIANO\"},\"order\":3}]},"
+                + "\"owner_email_list\":{\"value\":[\"julie@example.com\",\"marc@example.com\"]},\"owner_auth_group_id_list\":{\"value\":[\"group-1\",\"group-2\"]}}}"),
         JsonParser.parseString(request.body));
     assertEquals(WRITE, lastTokenScope());
     CdrsTest.assertContains(JsonParser.parseString(example), Json.GSON.toJsonTree(updated), "$");

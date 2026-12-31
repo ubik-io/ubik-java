@@ -54,7 +54,7 @@ class ExtensionModelContractTest {
     String[] names = {
       "GetExtensionResponse", "ListExtensionResponse", "IncomingCalls", "PhoneListConfig", "TransferConfig",
       "TransferDestinationCellphone", "TransferDestinationExtension", "VoicemailConfig", "Holidays", "Holiday",
-      "VoicemailSettings", "VoicemailNotification", "VoicemailSettingsAudioFiles", "GeneralSettings", "Owner",
+      "VoicemailSettings", "VoicemailNotification", "VoicemailSettingsAudioFiles", "GeneralSettings", "Owner", "OwnerAuthGroup",
       "AnnouncementSettings", "VoicemailNotificationEmail"
     };
     for (String name : names) {
@@ -108,6 +108,7 @@ class ExtensionModelContractTest {
     setters.put("voicemail_settings.audio_files.name_file_id", "setVoicemailNameFileId");
     setters.put("general_settings.internal_extension_only", "setInternalExtensionOnly");
     setters.put("general_settings.owner_email_list", "setOwnerEmails");
+    setters.put("general_settings.owner_auth_group_id_list", "setOwnerAuthGroupIds");
     setters.put("general_settings.timezone", "setTimezone");
     setters.put("announcement_settings.audio_file_id", "setAnnouncementAudioFileId");
     setters.put("announcement_settings.only_if_phone_records", "setAnnouncementOnlyIfPhoneRecords");
@@ -234,6 +235,11 @@ class ExtensionModelContractTest {
         if (property != null && "int64".equals(property.getFormat())) {
           assertEquals(long.class, field.getType(), where + "." + name.value() + " is int64");
         }
+      }
+      if (model.getValue() == io.ubik.phone.PublicGetPhoneResponse.class) {
+        // An extension's answer leaves out its phones' owners: the getters say so.
+        assertEquals(true, java.remove("owner_list"));
+        assertEquals(true, java.remove("owner_auth_group_list"));
       }
       assertEquals(new TreeSet<>(properties.keySet()), java, where);
     }

@@ -135,6 +135,21 @@ class UsersTest {
   }
 
   @Test
+  void aUserNamesThePeopleAndTheGroupsThatOwnIt() {
+    server.route(LIST, 200, "text/plain",
+        "{\"data\":[{\"id\":\"u1\",\"owner_list\":[{\"email\":\"sophie@example.com\",\"fullname\":\"Sophie Roy\","
+            + "\"picture_url\":\"\"}],\"owner_auth_group_list\":[{\"id\":\"g1\",\"name\":\"Clinique\"}]},"
+            + "{\"id\":\"u2\"}],\"total\":2}");
+    List<GetUserResponse> users = client.users().list().getData();
+    assertEquals("sophie@example.com", users.get(0).getOwnerList().get(0).getEmail());
+    assertEquals("Sophie Roy", users.get(0).getOwnerList().get(0).getFullname());
+    assertEquals("g1", users.get(0).getOwnerAuthGroupList().get(0).getId());
+    assertEquals("Clinique", users.get(0).getOwnerAuthGroupList().get(0).getName());
+    assertEquals(List.of(), users.get(1).getOwnerList(), "never null, even from an API without owners");
+    assertEquals(List.of(), users.get(1).getOwnerAuthGroupList());
+  }
+
+  @Test
   void listSendsEachFilterTheOrderAndThePage() {
     server.route(LIST, 200, "text/plain", "{\"data\":[],\"total\":0}");
     client.users().list(

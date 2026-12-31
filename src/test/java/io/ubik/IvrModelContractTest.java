@@ -52,7 +52,7 @@ class IvrModelContractTest {
   void eachModelHasExactlyItsSchemaFields() {
     Map<Schema<?>, Class<?>> models = new LinkedHashMap<>();
     for (String name :
-        new String[] {"IncomingCalls", "TransferConfig", "AfterAudioFileSettings", "GeneralSettings"}) {
+        new String[] {"IncomingCalls", "TransferConfig", "AfterAudioFileSettings", "GeneralSettings", "Owner", "OwnerAuthGroup"}) {
       models.put(SCHEMAS.get(name), classOf(name));
     }
     models.put(SCHEMAS.get("GetIVRResponse"), classOf("GetIvrResponse"));
@@ -71,6 +71,8 @@ class IvrModelContractTest {
     setters.put("language", "setLanguage");
     setters.put("incoming_calls", "setIncomingCalls");
     setters.put("general_settings.allow_extension_dialing", "setAllowExtensionDialing");
+    setters.put("general_settings.owner_email_list", "setOwnerEmails");
+    setters.put("general_settings.owner_auth_group_id_list", "setOwnerAuthGroupIds");
     setters.put("after_audio_file_settings.wait_nb_seconds", "setWaitNbSeconds");
     setters.put("after_audio_file_settings.play_audio_nb_times", "setPlayAudioNbTimes");
     setters.put("after_audio_file_settings.on_audio_complete", "setOnAudioComplete");

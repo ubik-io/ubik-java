@@ -52,6 +52,10 @@ public final class PublicGetPhoneResponse {
   private CallRecordingSettings callRecordingSettings;
   @SerializedName("announcement_settings")
   private AnnouncementSettings announcementSettings;
+  @SerializedName("owner_list")
+  private List<Owner> ownerList;
+  @SerializedName("owner_auth_group_list")
+  private List<OwnerAuthGroup> ownerAuthGroupList;
 
   private PublicGetPhoneResponse() {}
 
@@ -151,5 +155,19 @@ public final class PublicGetPhoneResponse {
    */
   public AnnouncementSettings getAnnouncementSettings() {
     return announcementSettings;
+  }
+
+  /**
+   * The people who own the phone: they may change it without the right "Phones: Read / Write". Empty when none, and always for a phone inside an extension's answer.
+   */
+  public List<Owner> getOwnerList() {
+    return ownerList == null ? Collections.emptyList() : Collections.unmodifiableList(ownerList);
+  }
+
+  /**
+   * The groups that own the phone: their members may change it without the right "Phones: Read / Write". Empty when none, and always for a phone inside an extension's answer.
+   */
+  public List<OwnerAuthGroup> getOwnerAuthGroupList() {
+    return ownerAuthGroupList == null ? Collections.emptyList() : Collections.unmodifiableList(ownerAuthGroupList);
   }
 }

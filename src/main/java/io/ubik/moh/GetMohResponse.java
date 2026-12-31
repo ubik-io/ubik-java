@@ -33,6 +33,10 @@ public final class GetMohResponse {
   private List<OrderedFile> audioFileList;
   @SerializedName("creation_timestamp_milli")
   private long creationTimestampMilli;
+  @SerializedName("owner_list")
+  private List<Owner> ownerList;
+  @SerializedName("owner_auth_group_list")
+  private List<OwnerAuthGroup> ownerAuthGroupList;
 
   private GetMohResponse() {}
 
@@ -71,5 +75,19 @@ public final class GetMohResponse {
    */
   public long getCreationTimestampMilli() {
     return creationTimestampMilli;
+  }
+
+  /**
+   * The people who own the music on hold: they may change it without the right "Music on hold: Read / Write". Empty when none.
+   */
+  public List<Owner> getOwnerList() {
+    return ownerList == null ? Collections.emptyList() : Collections.unmodifiableList(ownerList);
+  }
+
+  /**
+   * The groups that own the music on hold: their members may change it without the right "Music on hold: Read / Write". Empty when none.
+   */
+  public List<OwnerAuthGroup> getOwnerAuthGroupList() {
+    return ownerAuthGroupList == null ? Collections.emptyList() : Collections.unmodifiableList(ownerAuthGroupList);
   }
 }

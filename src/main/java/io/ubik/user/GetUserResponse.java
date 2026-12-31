@@ -16,6 +16,8 @@
 package io.ubik.user;
 
 import com.google.gson.annotations.SerializedName;
+import java.util.Collections;
+import java.util.List;
 
 /**
  * A user: a person of your organization, with the login
@@ -43,6 +45,10 @@ public final class GetUserResponse {
   private long callRecordingUpdatedTimestampMilli;
   @SerializedName("billing_identity")
   private GetUserResponseBillingIdentity billingIdentity;
+  @SerializedName("owner_list")
+  private List<Owner> ownerList;
+  @SerializedName("owner_auth_group_list")
+  private List<OwnerAuthGroup> ownerAuthGroupList;
 
   private GetUserResponse() {}
 
@@ -119,5 +125,19 @@ public final class GetUserResponse {
    */
   public GetUserResponseBillingIdentity getBillingIdentity() {
     return billingIdentity;
+  }
+
+  /**
+   * The people who own the user, and can edit it without being an Administrator. Empty when none.
+   */
+  public List<Owner> getOwnerList() {
+    return ownerList == null ? Collections.emptyList() : Collections.unmodifiableList(ownerList);
+  }
+
+  /**
+   * The groups that own the user; their members can edit it without being an Administrator. Empty when none.
+   */
+  public List<OwnerAuthGroup> getOwnerAuthGroupList() {
+    return ownerAuthGroupList == null ? Collections.emptyList() : Collections.unmodifiableList(ownerAuthGroupList);
   }
 }

@@ -213,9 +213,34 @@ Page<GetUserResponse> active = client.loginAccounts().list(request);
 // One login account, by email: its case doesn't matter.
 GetUserResponse julie = client.loginAccounts().get("julie@example.com");
 List<String> rights = julie.getScopeList();
+List<UserGroup> groups = julie.getGroupList(); // the groups it is in
 ```
 
 Every API key can read the organization and its login accounts: no right to give. In a list filter, give emails in lowercase: the API compares them exactly. Several values in one filter are alternatives, so `NOT_EQUAL` with several values matches every one.
+
+### Groups
+
+A group is a set of [login accounts](#login-accounts) that can own users, phones, extensions and so on: its members may change what it owns.
+
+```java
+import io.ubik.loginaccount.*;
+
+for (GroupInList group : client.groups().list().iterateAll()) { // by name
+  long members = group.getMemberCount();
+}
+
+GetGroupResponse group = client.groups().get(groupId);
+List<GroupMember> members = group.getMemberList(); // email, name and picture
+
+// Give a phone to a group when you add it, or later. The owners sent replace the ones it has.
+client.phones().add(AddPhoneRequest.newBuilder("Front desk").setAuthGroupId(group.getId()).build());
+client.phones().update(phoneId, UpdatePhoneRequest.newBuilder()
+    .setOwnerEmails("julie@example.com")
+    .setOwnerAuthGroupIds(group.getId())
+    .build());
+```
+
+Extensions, virtual receptionists, music on hold and phone numbers have owners too, with the same setters (a phone number has no owner when added). Users have owners too, to read only. Every API key can read the groups. Only an administrator adds, changes or removes one, in UBIK.
 
 ### Phone numbers
 
@@ -311,9 +336,10 @@ for (GetUserResponse user : client.users().list(ofIdentity).iterateAll()) {
 GetUserResponse user = client.users().get(userId);
 GetUserResponseAuthUser account = user.getAuthUser(); // its login account; null without one
 GetUserResponseBillingIdentity identity = user.getBillingIdentity(); // null when its costs aren't categorized
+List<OwnerAuthGroup> ownerGroups = user.getOwnerAuthGroupList(); // the groups that own it
 ```
 
-Every API key can read the users. Only an administrator adds, changes or removes one, in UBIK. In a search's answer, the language is always empty, the call recording add-on always false and its time always 0: read them with `get` or `list`.
+Every API key can read the users. They are added, changed and removed in UBIK. In a search's answer, the language is always empty, the call recording add-on always false and its time always 0: read them with `get` or `list`.
 
 ### Extensions
 

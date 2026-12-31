@@ -39,8 +39,8 @@ import java.util.Objects;
  *
  * <p>The API checks the values and answers 400 with its reason: for example
  * an empty description, a ring time outside 5 to 120 seconds, a password that
- * isn't a number of at least 4 digits, an owner who isn't a user of your
- * organization, or a closed side while the extension is open all week.
+ * isn't a number of at least 4 digits, an owner that isn't a login account or a
+ * group of your organization, or a closed side while the extension is open all week.
  */
 public final class UpdateExtensionRequest {
 
@@ -182,25 +182,28 @@ public final class UpdateExtensionRequest {
     }
 
     /**
-     * The owners, by email: users of your organization who may update the
+     * The people who own it, by email: login accounts of your organization that may update the
      * extension without the right "Extensions: Read / Write". At most 1024.
-     * None removes every owner, as {@link #removeOwners()} does.
+     * None removes them all, as {@link #removeOwners()} does.
      */
     public Builder setOwnerEmails(String... emails) {
-      Objects.requireNonNull(emails, "emails");
-      JsonArray list = new JsonArray();
-      for (String email : emails) {
-        list.add(Objects.requireNonNull(email, "emails"));
-      }
-      JsonObject json = new JsonObject();
-      json.add("value", list);
-      group("general_settings").add("owner_email_list", json);
+      group("general_settings").add("owner_email_list", list(emails, "emails"));
       return this;
     }
 
-    /** Removes every owner. */
+    /** Removes every person who owns it. The groups that own it stay: {@link #setOwnerAuthGroupIds} without any removes them. */
     public Builder removeOwners() {
       return setOwnerEmails();
+    }
+
+    /**
+     * The groups that own the extension, by id ({@code client.groups()}): their
+     * members may change it without the right "Extensions: Read / Write". At most 100. They
+     * replace the ones it has; none removes them all.
+     */
+    public Builder setOwnerAuthGroupIds(String... groupIds) {
+      group("general_settings").add("owner_auth_group_id_list", list(groupIds, "groupIds"));
+      return this;
     }
 
     /** The time zone of the business hours and holidays, an IANA name (America/Montreal). */
@@ -261,6 +264,17 @@ public final class UpdateExtensionRequest {
         update.add(name, group);
       }
       return group;
+    }
+
+    private static JsonObject list(String[] values, String name) {
+      Objects.requireNonNull(values, name);
+      JsonArray list = new JsonArray();
+      for (String value : values) {
+        list.add(Objects.requireNonNull(value, name));
+      }
+      JsonObject json = new JsonObject();
+      json.add("value", list);
+      return json;
     }
   }
 }

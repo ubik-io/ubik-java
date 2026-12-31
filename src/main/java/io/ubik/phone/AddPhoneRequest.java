@@ -28,9 +28,11 @@ import java.util.Objects;
 public final class AddPhoneRequest {
 
   private final String description;
+  private final String authGroupId;
 
   private AddPhoneRequest(Builder builder) {
     this.description = builder.description;
+    this.authGroupId = builder.authGroupId;
   }
 
   /**
@@ -48,15 +50,25 @@ public final class AddPhoneRequest {
     JsonObject json = new JsonObject();
     json.addProperty("org_id", orgId);
     json.addProperty("description", description);
+    if (authGroupId != null) {
+      json.addProperty("auth_group_id", authGroupId);
+    }
     return json.toString();
   }
 
   /** Builds an {@link AddPhoneRequest}. */
   public static final class Builder {
     private final String description;
+    private String authGroupId;
 
     private Builder(String description) {
       this.description = description;
+    }
+
+    /** The group that will own the phone, by id ({@code client.groups()}). Not set, no group owns it. */
+    public Builder setAuthGroupId(String authGroupId) {
+      this.authGroupId = Objects.requireNonNull(authGroupId, "authGroupId");
+      return this;
     }
 
     /** Builds the request. */

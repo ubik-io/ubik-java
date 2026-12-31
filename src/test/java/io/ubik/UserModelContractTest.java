@@ -26,6 +26,8 @@ import io.ubik.user.GetUserResponseAuthUser;
 import io.ubik.user.GetUserResponseBillingIdentity;
 import io.ubik.user.ListUserRequest;
 import io.ubik.user.ListUserResponse;
+import io.ubik.user.Owner;
+import io.ubik.user.OwnerAuthGroup;
 import io.ubik.user.UserSortField;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
@@ -48,6 +50,8 @@ class UserModelContractTest {
     user.put("GetUserResponse", GetUserResponse.class);
     user.put("GetUserResponseAuthUser", GetUserResponseAuthUser.class);
     user.put("GetUserResponseBillingIdentity", GetUserResponseBillingIdentity.class);
+    user.put("Owner", Owner.class);
+    user.put("OwnerAuthGroup", OwnerAuthGroup.class);
     assertModels(PublicOpenAPI.USER, user);
   }
 

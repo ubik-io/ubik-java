@@ -415,6 +415,22 @@ class IvrTest {
   }
 
   @Test
+  void aReceptionistAddedForAGroupSendsTheGroup() {
+    server.route(ADD, 201, "text/plain", FILE.responseExample("POST", ADD, "201", "application/json", null));
+    client.ivr().add(AddIvrRequest.newBuilder("Main menu", "file-1", Language.EN).setAuthGroupId("group-1").build());
+    StubServer.Request request = server.requests(ADD).get(0);
+    FILE.assertValidRequest("POST", request.path, null, request.contentType, request.body);
+    assertEquals(
+        JsonParser.parseString(
+            "{\"org_id\":\"" + TestKeys.ORG_ID + "\",\"description\":\"Main menu\","
+                + "\"audio_file_id\":\"file-1\",\"language\":\"en\",\"auth_group_id\":\"group-1\"}"),
+        JsonParser.parseString(request.body));
+    assertThrows(
+        NullPointerException.class,
+        () -> AddIvrRequest.newBuilder("Main menu", "file-1", Language.EN).setAuthGroupId(null));
+  }
+
+  @Test
   void aRefusedAddKeepsItsStatus() {
     server.route(ADD, 400, "text/plain", "audio file 'file-1' does not exist");
     UBIKException e =
@@ -463,6 +479,8 @@ class IvrTest {
                         .setPound(IvrTransferConfig.extension("ext-pound"))
                         .build())
                 .setAllowExtensionDialing(false)
+                .setOwnerEmails("julie@example.com", "marc@example.com")
+                .setOwnerAuthGroupIds("group-1", "group-2")
                 .setWaitNbSeconds(5)
                 .setPlayAudioNbTimes(2)
                 .setOnAudioComplete(IvrTransferConfig.hangup())
@@ -488,7 +506,7 @@ class IvrTest {
                 + "\"nine\":{\"type\":\"EXTENSION\",\"destination\":\"ext-9\"},"
                 + "\"star\":{\"type\":\"EXTENSION\",\"destination\":\"ext-star\"},"
                 + "\"pound\":{\"type\":\"EXTENSION\",\"destination\":\"ext-pound\"}},"
-                + "\"general_settings\":{\"allow_extension_dialing\":{\"value\":false}},"
+                + "\"general_settings\":{\"allow_extension_dialing\":{\"value\":false},\"owner_email_list\":{\"value\":[\"julie@example.com\",\"marc@example.com\"]},\"owner_auth_group_id_list\":{\"value\":[\"group-1\",\"group-2\"]}},"
                 + "\"after_audio_file_settings\":{\"wait_nb_seconds\":{\"value\":5},"
                 + "\"play_audio_nb_times\":{\"value\":2},"
                 + "\"on_audio_complete\":{\"type\":\"HANGUP\",\"destination\":\"\"}}}"),

@@ -20,7 +20,7 @@ import com.google.gson.annotations.SerializedName;
 import java.util.Collections;
 import java.util.List;
 
-/** An owner of an extension: a user of your organization. */
+/** An owner of an extension: a login account of your organization. */
 public final class Owner {
 
   @SerializedName("email")
@@ -39,42 +39,42 @@ public final class Owner {
   private Owner() {}
 
   /**
-   * The user's email.
+   * The login account's email.
    */
   public String getEmail() {
     return email;
   }
 
   /**
-   * The user's full name.
+   * The login account's full name.
    */
   public String getFullname() {
     return fullname;
   }
 
   /**
-   * The user's language.
+   * The login account's language.
    */
   public String getLanguage() {
     return language;
   }
 
   /**
-   * The user's rights, as scopes.
+   * The login account's rights, as scopes.
    */
   public List<String> getScopeList() {
     return scopeList == null ? Collections.emptyList() : Collections.unmodifiableList(scopeList);
   }
 
   /**
-   * The link to the user's picture; "" when none.
+   * The link to the login account's picture; "" when none.
    */
   public String getPictureUrl() {
     return pictureUrl;
   }
 
   /**
-   * The user's last activity, in Unix milliseconds.
+   * The login account's last activity, in Unix milliseconds.
    */
   public long getLastActivityTimestampMilli() {
     return lastActivityTimestampMilli;

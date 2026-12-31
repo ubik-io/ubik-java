@@ -21,12 +21,19 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import com.google.gson.annotations.SerializedName;
 import io.swagger.v3.oas.models.media.Schema;
 import io.ubik.cdr.Operator;
+import io.ubik.loginaccount.GetGroupResponse;
 import io.ubik.loginaccount.GetUserResponse;
+import io.ubik.loginaccount.GroupInList;
+import io.ubik.loginaccount.GroupMember;
+import io.ubik.loginaccount.GroupSortField;
+import io.ubik.loginaccount.ListGroupRequest;
+import io.ubik.loginaccount.ListGroupResponse;
 import io.ubik.loginaccount.ListUserRequest;
 import io.ubik.loginaccount.ListUserResponse;
 import io.ubik.loginaccount.MfaConfig;
 import io.ubik.loginaccount.MfaMethod;
 import io.ubik.loginaccount.PictureSource;
+import io.ubik.loginaccount.UserGroup;
 import io.ubik.loginaccount.UserSortField;
 import io.ubik.org.Activation;
 import io.ubik.org.Address;
@@ -60,6 +67,11 @@ class OrgLoginAccountModelContractTest {
     account.put("GetUserResponse", GetUserResponse.class);
     account.put("ListUserResponse", ListUserResponse.class);
     account.put("MFAConfig", MfaConfig.class);
+    account.put("UserGroup", UserGroup.class);
+    account.put("GetGroupResponse", GetGroupResponse.class);
+    account.put("GroupInList", GroupInList.class);
+    account.put("GroupMember", GroupMember.class);
+    account.put("ListGroupResponse", ListGroupResponse.class);
     assertModels(PublicOpenAPI.AUTH, account);
   }
 
@@ -93,6 +105,32 @@ class OrgLoginAccountModelContractTest {
     }
     assertEquals(new TreeSet<>(values(property(auth, "Operation", "field_name").getEnum())), sent);
     assertEquals(3, filterSetterCount(), "one filter setter per field");
+  }
+
+  @Test
+  void theGroupsListTakesTheFilesFieldsAndOperators() {
+    Map<String, Schema> auth = PublicOpenAPI.AUTH.model().getComponents().getSchemas();
+    assertEnum(Operator.class, values(property(auth, "GroupOperation", "operator").getEnum()));
+    // The sort also accepts "", which sorts by name: the library sends name.
+    List<String> sort = values(property(auth, "GroupSort", "field_name").getEnum());
+    assertEquals(true, sort.remove(""));
+    assertEnum(GroupSortField.class, sort);
+    String body =
+        ListGroupRequest.newBuilder()
+            .setId(Operator.EQUAL, "id-1")
+            .setName(Operator.EQUAL, "Reception")
+            .setBillingIdentityId(Operator.EQUAL, "")
+            .setCreationTimestampMilli(Operator.EQUAL, 0L)
+            .build()
+            .toJson("org", 1);
+    TreeSet<String> sent = new TreeSet<>();
+    for (com.google.gson.JsonElement operation :
+        com.google.gson.JsonParser.parseString(body).getAsJsonObject()
+            .getAsJsonObject("list_query").getAsJsonObject("filter")
+            .getAsJsonArray("operation_list")) {
+      sent.add(operation.getAsJsonObject().get("field_name").getAsString());
+    }
+    assertEquals(new TreeSet<>(values(property(auth, "GroupOperation", "field_name").getEnum())), sent);
   }
 
   private static void assertModels(PublicOpenAPI file, Map<String, Class<?>> models) {

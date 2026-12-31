@@ -16,11 +16,15 @@
 
 package io.ubik.examples;
 
+import io.ubik.Page;
 import io.ubik.UBIK;
+import io.ubik.loginaccount.GetGroupResponse;
 import io.ubik.loginaccount.GetUserResponse;
+import io.ubik.loginaccount.GroupInList;
+import io.ubik.loginaccount.GroupMember;
 import io.ubik.loginaccount.ListUserResponse;
 
-/** The login accounts, for the reference pages. */
+/** The login accounts and their groups, for the reference pages. */
 public final class LoginAccountExamples {
 
   private LoginAccountExamples() {}
@@ -52,5 +56,26 @@ public final class LoginAccountExamples {
     System.out.println(account.getFullname() + ": " + account.getScopeList());
     // [END login-account-get]
     return account;
+  }
+
+  public static Page<GroupInList> listGroups(UBIK client) {
+    // [START group-list]
+    // Every group, by name.
+    Page<GroupInList> groups = client.groups().list();
+    for (GroupInList group : groups.iterateAll()) {
+      System.out.println(group.getName() + ": " + group.getMemberCount() + " members");
+    }
+    // [END group-list]
+    return groups;
+  }
+
+  public static GetGroupResponse getGroup(UBIK client, String groupId) {
+    // [START group-get]
+    GetGroupResponse group = client.groups().get(groupId);
+    for (GroupMember member : group.getMemberList()) {
+      System.out.println(member.getEmail());
+    }
+    // [END group-get]
+    return group;
   }
 }

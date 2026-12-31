@@ -27,6 +27,7 @@ import io.ubik.extension.Extensions;
 import io.ubik.fax.Faxes;
 import io.ubik.invoice.Invoices;
 import io.ubik.ivr.Ivr;
+import io.ubik.loginaccount.Groups;
 import io.ubik.loginaccount.LoginAccounts;
 import io.ubik.moh.Moh;
 import io.ubik.internal.TokenSource;
@@ -57,6 +58,7 @@ public final class UBIK {
   private final Org org;
   private final BillingIdentities billingIdentities;
   private final LoginAccounts loginAccounts;
+  private final Groups groups;
   private final PhoneNumbers phoneNumbers;
   private final Phones phones;
   private final Users users;
@@ -102,6 +104,7 @@ public final class UBIK {
     this.org = new Org(transport);
     this.billingIdentities = new BillingIdentities(transport);
     this.loginAccounts = new LoginAccounts(transport);
+    this.groups = new Groups(transport);
     this.phoneNumbers = new PhoneNumbers(transport);
     this.phones = new Phones(transport);
     this.users = new Users(transport);
@@ -145,6 +148,11 @@ public final class UBIK {
    */
   public LoginAccounts loginAccounts() {
     return loginAccounts;
+  }
+
+  /** The groups of login accounts of your organization, which can own users, phones, extensions and so on. */
+  public Groups groups() {
+    return groups;
   }
 
   /** The phone numbers of your organization. */

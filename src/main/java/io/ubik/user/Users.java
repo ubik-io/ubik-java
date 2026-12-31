@@ -30,8 +30,8 @@ import java.util.Objects;
  * <p>They aren't the login accounts people sign in to UBIK with, which are
  * {@code client.loginAccounts()}: a user may be linked to one, or have none.
  *
- * <p>Reading them needs no right: every API key can. Only an administrator
- * adds, changes or removes one, in UBIK.
+ * <p>Reading them needs no right: every API key can. They are added,
+ * changed and removed in UBIK.
  */
 public final class Users {
 

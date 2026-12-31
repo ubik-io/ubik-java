@@ -17,12 +17,18 @@
 package io.ubik.ivr;
 
 import com.google.gson.annotations.SerializedName;
+import java.util.Collections;
+import java.util.List;
 
-/** The general settings of a virtual receptionist. */
+/** The general settings and the owners of a virtual receptionist. */
 public final class GeneralSettings {
 
   @SerializedName("allow_extension_dialing")
   private boolean allowExtensionDialing;
+  @SerializedName("owner_list")
+  private List<Owner> ownerList;
+  @SerializedName("owner_auth_group_list")
+  private List<OwnerAuthGroup> ownerAuthGroupList;
 
   private GeneralSettings() {}
 
@@ -31,5 +37,19 @@ public final class GeneralSettings {
    */
   public boolean getAllowExtensionDialing() {
     return allowExtensionDialing;
+  }
+
+  /**
+   * The people who own the virtual receptionist: they may change it without the right "Virtual receptionists: Read / Write". Empty when none.
+   */
+  public List<Owner> getOwnerList() {
+    return ownerList == null ? Collections.emptyList() : Collections.unmodifiableList(ownerList);
+  }
+
+  /**
+   * The groups that own the virtual receptionist: their members may change it without the right "Virtual receptionists: Read / Write". Empty when none.
+   */
+  public List<OwnerAuthGroup> getOwnerAuthGroupList() {
+    return ownerAuthGroupList == null ? Collections.emptyList() : Collections.unmodifiableList(ownerAuthGroupList);
   }
 }

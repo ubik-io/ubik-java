@@ -48,7 +48,7 @@ class PhoneModelContractTest {
     String[] names = {
       "PublicGetPhoneResponse", "PublicListPhoneResponse", "AddPhoneResponse", "GetMohClassResponse",
       "OrderedFile", "AudioFile", "GetUserResponse", "GetUserResponseAuthUser", "PublicRegistration",
-      "PingResult", "CallRecordingSettings", "AnnouncementSettings"
+      "PingResult", "CallRecordingSettings", "AnnouncementSettings", "Owner", "OwnerAuthGroup"
     };
     for (String name : names) {
       models.put(SCHEMAS.get(name), classOf(name));
@@ -71,7 +71,13 @@ class PhoneModelContractTest {
         setters.add(method.getName());
       }
     }
-    assertEquals(setterNames(settings), setters);
+    // Named as the extension's.
+    assertEquals(true, settings.remove("owner_email_list"));
+    assertEquals(true, settings.remove("owner_auth_group_id_list"));
+    TreeSet<String> expected = new TreeSet<>(setterNames(settings));
+    expected.add("setOwnerEmails");
+    expected.add("setOwnerAuthGroupIds");
+    assertEquals(expected, setters);
   }
 
   @Test
